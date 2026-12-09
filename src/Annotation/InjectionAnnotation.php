@@ -361,10 +361,8 @@ class InjectionAnnotation
                     $locker->unlock();
                 }
             } catch (\Throwable $exception) {
-                echo "file: " . $exception->getFile() . ' -> ' . $exception->getLine() . PHP_EOL;
-                echo 'message: ' . $exception->getMessage();
                 $locker && $locker->unlock();
-                throw new $exception;
+                throw $exception;
             }
         }
         return $injectData;
@@ -420,8 +418,8 @@ class InjectionAnnotation
                     if ($target->isPublic())
                         $maps['public_properties'][] = $target->getName();
                     $propertyType = $target->getType();
-                    $typeof = $propertyType->getName();
-                    $allowNull = $propertyType->allowsNull();
+                    $typeof = $propertyType ? (string)$propertyType : 'mixed';
+                    $allowNull = !$propertyType || $propertyType->allowsNull();
 //                    $typeof = $propertyType instanceof \ReflectionNamedType && !$propertyType->isBuiltin() ? $propertyType->getName() : null;
                 }
 
@@ -581,13 +579,8 @@ class InjectionAnnotation
             $parameterContentList = [];
             $putParametersContentList = [];
             foreach ($parameters as $parameter) {
-                // Obtain the parameter type
-                $typeString = '';
-                if ($parameter->hasType()) {
-                    $type = $parameter->getType();
-                    // Get whether the type allows null values
-                    $typeString = $type->allowsNull() ? "?{$type->getName()} " : "{$type->getName()} ";
-                }
+                // Obtain the parameter type (string cast keeps ?mixed / union types valid)
+                $typeString = $parameter->hasType() ? (string)$parameter->getType() . ' ' : '';
                 // Get whether the parameter is a reference
                 $reference = $parameter->isPassedByReference() ? '&' : '';
                 // assembly parameters
@@ -603,12 +596,8 @@ class InjectionAnnotation
             }
             $parameterContent = join(', ', $parameterContentList);
             $methodName = $method->getName();
-            // Get return type
-            $returnType = '';
-            if ($method->hasReturnType()) {
-                $type = $method->getReturnType();
-                $returnType = " : " . ($type->allowsNull() ? "?{$type->getName()}" : "{$type->getName()}");
-            }
+            // Get return type (string cast keeps ?mixed / union types valid)
+            $returnType = $method->hasReturnType() ? ' : ' . (string)$method->getReturnType() : '';
             // Generate invoke call parameters
             $putParametersContent = !empty($putParametersContentList) ? ', ' . join(', ', $putParametersContentList) : '';
             // Generate anonymous proxy method
@@ -727,7 +716,8 @@ php;
 
                     $constructor = $ref->getConstructor();
                     $property->parameters = $property->parameters ?? [];
-                    Annotation::handleInvokeAnnotation($class, $constructor, [], $property->parameters, true, true);
+                    if ($constructor)
+                        Annotation::handleInvokeAnnotation($class, $constructor, [], $property->parameters, true, true);
                     $value = $ref->newInstance(...$property->parameters);
                     $this->injectWithObject($value);
                     $this->bind($bindName, $value);
@@ -765,8 +755,9 @@ php;
         $std->target = $parameter->getName();
         $std->name = !empty($annotation->name) ? $annotation->name : '';
         $std->parameters = !empty($annotation->parameters) ? $annotation->parameters : [];
-        $std->typeof = $parameterType->getName();//$parameterType instanceof \ReflectionNamedType && !$parameterType->isBuiltin() ? $parameterType->getName() : null;
-        $std->defaultValue = $parameter->getDefaultValue();
+        $std->typeof = $parameterType ? (string)$parameterType : 'mixed';
+        if ($parameter->isDefaultValueAvailable())
+            $std->defaultValue = $parameter->getDefaultValue();
         return $this->getInjectTypeofValue($action, $std);
     }
 
@@ -833,7 +824,7 @@ php;
                 } else {
                     switch (true) {
                         // when permission of property is public
-                        case !empty($propertiesCache['public_properties']) && in_array($propertiesCache['public_properties'], $propertyName):
+                        case !empty($propertiesCache['public_properties']) && in_array($propertyName, $propertiesCache['public_properties'], true):
                             $object->{$propertyName} = $value;
                             break;
                         // using setter action
@@ -853,7 +844,7 @@ php;
                 $ref = $reflect->getMethod($method->target);
                 $arguments = [];
                 Annotation::handleInvokeAnnotation($class, $ref, [], $arguments, true, true);
-                call_user_func_array([$object, $method->target], ...$arguments);
+                call_user_func_array([$object, $method->target], $arguments);
             }
         }
     }

@@ -95,18 +95,27 @@ class AnnotationProvider extends ServiceProvider
         if (!empty($config['route']['auto_create_case']) && !empty($path) && preg_match('#^(\w+)(/[\w/]+)?$#', $path, $matches)) {
             if (!empty($matches[1]) && ((empty($cache['modules']) && !$isSingle) || !RouteAnnotation::exists($path, $routeBasePath))) {
                 $locker = null;
+                $locked = false;
                 try {
                     $locker = Sync::create('distributed_lock:create_route_with_node');
-                    if ($locker->lock()) {
+                    $locked = $locker->lock();
+                } catch (\RedisException $exception) {
+                    // Redis is only used for the optional build lock; build without it when unavailable.
+                    $locker = null;
+                } catch (\Throwable $exception) {
+                    throw new AnnotationException('message: ' . $exception->getMessage() . " file: " . $exception->getFile() . ' -> ' . $exception->getLine());
+                }
+                try {
+                    if (!$locker || $locked) {
                         $parseGenerator = [RouteAnnotation::class];
                         if (!empty($config['node']['auto_create_node']))
                             $parseGenerator[] = NodeAnnotation::class;
                         $cache['modules'] = Annotation::scanAnnotation($parseGenerator, $config);
-                        $locker->unlock();
                     }
                 } catch (\Throwable $exception) {
-                    $locker && $locker->unlock();
                     throw new AnnotationException('message: ' . $exception->getMessage() . " file: " . $exception->getFile() . ' -> ' . $exception->getLine());
+                } finally {
+                    $locker && $locked && $locker->unlock();
                 }
             }
         }
