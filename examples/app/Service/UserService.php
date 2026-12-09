@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Service;
+namespace app\Service;
 
 use Crastlin\LaravelAnnotation\Extra\BaseService;
 

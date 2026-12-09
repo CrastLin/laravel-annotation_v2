@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Http\Controllers\Portal;
+namespace app\Http\Controllers\Portal;
 
-use App\Support\PlainBean;
-use App\Support\SetterBean;
+use app\Support\PlainBean;
+use app\Support\SetterBean;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Controller;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\GetMapping;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\Group;

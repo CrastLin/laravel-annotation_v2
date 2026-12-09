@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Validate;
+namespace app\Validate;
 
 use Crastlin\LaravelAnnotation\Extra\Validate;
 

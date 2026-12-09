@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support;
+namespace app\Support;
 
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Autowired;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Inject;

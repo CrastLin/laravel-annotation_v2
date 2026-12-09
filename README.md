@@ -58,7 +58,7 @@ class IndexController extends \Illuminate\Routing\Controller
 - 以上注解会在`/data/routes`目录下生成对应路由文件
 
 ````php
-Route::controller(App\Http\Controllers\Portal\IndexController::class)->group(function(){
+Route::controller(\app\Http\Controllers\Portal\IndexController::class)->group(function(){
   Route::any('index', 'home')->name('index');
 });
 ````
@@ -100,7 +100,7 @@ class IndexController extends \Illuminate\Routing\Controller
 - 以上限制了只接受post请求，对应生成的路由文件
 
 ````php
-Route::controller(App\Http\Controllers\Portal\IndexController::class)->group(function(){
+Route::controller(\app\Http\Controllers\Portal\IndexController::class)->group(function(){
   Route::post('index', 'home')->name('index');
 });
 ````
@@ -166,7 +166,7 @@ Route::controller(App\Http\Controllers\Portal\IndexController::class)->group(fun
 
 ````php
 Route::prefix('api')
- ->controller(App\Http\Controllers\Portal\IndexController::class)->group(function(){
+ ->controller(\app\Http\Controllers\Portal\IndexController::class)->group(function(){
   Route::post('index', 'home')->name('api.home');
   Route::post('article', 'news')->name('api.news');
  });
@@ -207,7 +207,7 @@ Route::prefix('api')
 ->middleware(array (
   0 => 'checker',
 ))
- ->controller(App\Http\Controllers\Portal\IndexController::class)->group(function(){
+ ->controller(\app\Http\Controllers\Portal\IndexController::class)->group(function(){
   Route::post('index', 'home')->name('api.home');
   Route::post('article', 'news')->name('api.news');
  });
@@ -722,14 +722,14 @@ class MessageCheck extends Validate
 ```
 > `Validate`验证基类集成了大部分错误提示消息模板，可以省去每次定义
 - 在控制器中定义`Validation`注解，并设置参数：`class` 为 `\App\Validate\MessageCheck::class`
+
 ````php
 namespace App\Http\Controllers\Portal;
-use Crastlin\LaravelAnnotation\Extra\Validate;
 #[Controller]
 class IndexController extends \Illuminate\Routing\Controller
 {
 
-    #[Validation(class: \App\Validate\MessageCheck::class)]
+    #[Validation(class: \app\Validate\MessageCheck::class)]
     #[PostMapping("submitMsg")]
     function saveMessage()
     {
@@ -738,6 +738,7 @@ class IndexController extends \Illuminate\Routing\Controller
 }
 ````
 - 以上注解等同于
+
 ```php
 namespace App\Http\Controllers\Portal;
 use Crastlin\LaravelAnnotation\Extra\Validate;
@@ -747,7 +748,7 @@ class IndexController extends \Illuminate\Routing\Controller
     #[PostMapping("submitMsg")]
     function saveMessage(Request $request)
     {
-       $validate = Validate::make(\App\Validate\MessageCheck::class, $request->all());
+       $validate = Validate::make(\app\Validate\MessageCheck::class, $request->all());
        if($validate->fails())
          return ['code' => 500, 'msg' => $validate->errors()->first()];
          
@@ -1029,13 +1030,8 @@ class TokenCheck
 ```php
 namespace App\Http\Controllers\Portal;
   
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Autowired;
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation\Numeric;
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation\Required;
-use Crastlin\LaravelAnnotation\Extra\BaseController;
-use Crastlin\LaravelAnnotation\Facades\Injection;
-use App\Service\UserService;
- #[Controller]
+use app\Service\UserService;use Crastlin\LaravelAnnotation\Annotation\Attributes\Autowired;use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation\Numeric;use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation\Required;use Crastlin\LaravelAnnotation\Extra\BaseController;
+#[Controller]
  class UserController extends BaseController
  {   
  
@@ -1076,10 +1072,7 @@ interface UserService extends BaseService
 ```php
 namespace App\Service\Impl;
 
-use App\Service\UserService;
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Autowired;
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Service;
-use Crastlin\LaravelAnnotation\Extra\BaseImplement;
+use app\Service\UserService;use Crastlin\LaravelAnnotation\Annotation\Attributes\Autowired;use Crastlin\LaravelAnnotation\Annotation\Attributes\Service;use Crastlin\LaravelAnnotation\Extra\BaseImplement;
 #[Service]
 class User extends BaseImplement implements UserService
 {
@@ -1106,16 +1099,12 @@ class User extends BaseImplement implements UserService
 ```
 
 - 然后在控制器层调用
+
 ```php
 namespace App\Http\Controllers\Portal;
   
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Autowired;
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation\Numeric;
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation\Required;
-use Crastlin\LaravelAnnotation\Extra\BaseController;
-use Crastlin\LaravelAnnotation\Facades\Injection;
-use App\Service\UserService;
- #[Controller]
+use app\Service\UserService;use Crastlin\LaravelAnnotation\Annotation\Attributes\Autowired;use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation\Numeric;use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation\Required;use Crastlin\LaravelAnnotation\Extra\BaseController;
+#[Controller]
  class UserController extends BaseController
  {   
  
@@ -1142,19 +1131,13 @@ use App\Service\UserService;
 ```php
 namespace App\Http\Controllers\Portal;
   
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Autowired;
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Qualifier;
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation\Numeric;
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation\Required;
-use Crastlin\LaravelAnnotation\Extra\BaseController;
-use Crastlin\LaravelAnnotation\Facades\Injection;
-use App\Service\UserService;
- #[Controller]
+use app\Service\UserService;use Crastlin\LaravelAnnotation\Annotation\Attributes\Autowired;use Crastlin\LaravelAnnotation\Annotation\Attributes\Qualifier;use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation\Numeric;use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation\Required;use Crastlin\LaravelAnnotation\Extra\BaseController;
+#[Controller]
  class UserController extends BaseController
  {   
  
     #[Autowired]
-    #[Qualifier(\App\Service\Impl\User::class)]
+    #[Qualifier(\app\Service\Impl\User::class)]
     protected UserService $userService;
     
     

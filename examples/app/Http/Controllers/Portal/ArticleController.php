@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Portal;
+namespace app\Http\Controllers\Portal;
 
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Controller;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\ResourceMapping;

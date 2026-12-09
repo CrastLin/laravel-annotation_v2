@@ -1,18 +1,17 @@
 <?php
 
-namespace App\Http\Controllers\Portal;
+namespace app\Http\Controllers\Portal;
 
-use App\Http\Middleware\TokenCheck;
-use App\Service\UserService;
+use app\Http\Middleware\TokenCheck;
+use app\Service\UserService;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Autowired;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Controller;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Env;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Inject;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Input;
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation\Between;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\GetMapping;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\Group;
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\PostMapping;
+use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation\Between;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Value;
 use Crastlin\LaravelAnnotation\Extra\BaseController;
 

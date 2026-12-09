@@ -1,24 +1,24 @@
 <?php
 
-namespace App\Http\Controllers\Portal;
+namespace app\Http\Controllers\Portal;
 
-use App\Support\PlainBean;
+use app\Service\AnyService;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Autowired;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Controller;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\GetMapping;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\Group;
 use Crastlin\LaravelAnnotation\Extra\BaseController;
 
-#[Group('direct')]
+#[Group('any')]
 #[Controller]
-class DirectController extends BaseController
+class AnyController extends BaseController
 {
     #[Autowired]
-    protected PlainBean $plain;
+    protected AnyService $anyService;
 
-    #[GetMapping('bean')]
-    public function bean()
+    #[GetMapping('raw')]
+    public function raw()
     {
-        return ['name' => $this->plain->appName];
+        return ['raw' => $this->anyService->raw()];
     }
 }

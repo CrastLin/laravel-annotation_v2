@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Service\Impl;
+namespace app\Service\Impl;
 
-use App\Service\UserService;
+use app\Service\UserService;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Inject;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Service;
 use Crastlin\LaravelAnnotation\Utils\Traits\InvokeTrait;

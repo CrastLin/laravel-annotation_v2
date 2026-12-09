@@ -1,15 +1,15 @@
 <?php
 
-namespace App\Http\Controllers\Portal;
+namespace app\Http\Controllers\Portal;
 
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Controller;
+use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\GetMapping;
+use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\Group;
+use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\PostMapping;
+use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\RouteWhereNumeric;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation\Regex;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Validation\Required;
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\Group;
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\GetMapping;
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\PostMapping;
-use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\RouteWhereNumeric;
 use Illuminate\Routing\Controller as BaseController;
 
 #[Group('api')]
@@ -54,7 +54,7 @@ class IndexController extends BaseController
         return ['ok' => true, 'action' => 'indep'];
     }
 
-    #[Validation(class: \App\Validate\MessageCheck::class)]
+    #[Validation(class: \app\Validate\MessageCheck::class)]
     #[PostMapping('custom')]
     public function custom()
     {
