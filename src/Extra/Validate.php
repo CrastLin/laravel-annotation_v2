@@ -6,6 +6,7 @@ namespace Crastlin\LaravelAnnotation\Extra;
 
 use Crastlin\LaravelAnnotation\Utils\Traits\SingletonTrait;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\MessageBag;
 use Illuminate\Validation\Validator as Validation;
 use Throwable;
 
@@ -42,10 +43,13 @@ class Validate implements \Illuminate\Contracts\Validation\Validator
         'lte' => ':attribute必须小于等于:value',
         'chs' => ':attribute必须为中文',
     ],
-        $attributes = [],
-        $errors;
+        $attributes = [];
 
     protected bool $fails = false;
+
+    protected array $failed = [];
+
+    protected MessageBag $errors;
 
     protected Validation $validator;
 
@@ -156,6 +160,9 @@ class Validate implements \Illuminate\Contracts\Validation\Validator
             return call_user_func_array([$this, $action], $parameters);
         }, ':attribute验证失败');
         $this->validator = Validator::make($this->data, $this->rules, $this->messages, $this->attributes);
+        $this->fails = $this->validator->fails();
+        $this->failed = $this->validator->failed();
+        $this->errors = $this->validator->errors();
         return $this->validator;
     }
 
@@ -194,7 +201,7 @@ class Validate implements \Illuminate\Contracts\Validation\Validator
 
     public function validated()
     {
-        return empty($this->errors);
+        return !$this->fails();
     }
 
     public function fails()
@@ -219,12 +226,12 @@ class Validate implements \Illuminate\Contracts\Validation\Validator
 
     public function errors()
     {
-        return $this;
+        return $this->errors;
     }
 
     function first()
     {
-        return $this->errors[0] ?? '';
+        return $this->errors()?->first();
     }
 
     protected function checkNumericWithLenRegex(int $min = 0, int $max = 0, bool $isPositive = false): string
