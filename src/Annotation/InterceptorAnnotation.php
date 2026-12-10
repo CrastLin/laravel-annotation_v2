@@ -146,7 +146,7 @@ class InterceptorAnnotation extends Annotation
 
             $interceptor = $interceptorConfig[$action];
             $interceptor = $interceptor ?: new \stdClass();
-            $interceptor->respose = $interceptorConfig['response'] ?? [];
+            $interceptor->response = $interceptorConfig['response'] ?? [];
         }
 
         $releaseLocker = null;
@@ -173,7 +173,7 @@ class InterceptorAnnotation extends Annotation
                             $count >= 2 ? join('.', array_slice($suffixList, 1)) : $suffixList[0],
                         ];
                         $value = !is_null($inputDatum) ? $inputDatum($method, $field) : null;
-                        $value = !is_null($value) ? $value : ($all[$field] ?? '');
+                        $value = !is_null($value) ? $value : ($datum[$field] ?? '');
                         $suffixKey .= is_string($value) ? $value : serialize($value);
                     } else {
                         $suffixKey .= ltrim($suffix, ':');
@@ -200,8 +200,11 @@ class InterceptorAnnotation extends Annotation
         }
 
 
-        $releaseLocker && $releaseLocker();
-        !is_null($callback) && $callback();
+        try {
+            !is_null($callback) && $callback();
+        } finally {
+            $releaseLocker && $releaseLocker();
+        }
         return TurnBack::intoResult(ResponseCode::SUCCESS, 'success');
     }
 

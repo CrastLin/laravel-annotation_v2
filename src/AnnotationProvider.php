@@ -91,22 +91,34 @@ class AnnotationProvider extends ServiceProvider
         $cache = file_exists($cacheFile) ? require $cacheFile : [];
         $isSingle = !empty($config['route']['is_single_mode']);
         $namespace = $config['route']['namespace'] ?? 'App\Http\Controllers';
-        if (!empty($config['route']['auto_create_case'])) {
-            if ((empty($cache['modules']) && !$isSingle) || !RouteAnnotation::exists($path, $routeBasePath)) {
+        $requestPath = $this->app->runningInConsole() ? '' : Request::capture()->path();
+        $isValidRequestPath = !empty($requestPath) && preg_match('#^(\w+)(/[\w/]+)?$#', $requestPath, $matches);
+        $needBuild = empty($cache['modules']) && !$isSingle;
+        if (!$needBuild && $isValidRequestPath && !empty($matches[1]))
+            $needBuild = !RouteAnnotation::exists($requestPath, $routeBasePath);
+        if (!empty($config['route']['auto_create_case']) && $needBuild) {
+            $locker = null;
+            $locked = false;
+            try {
+                $locker = Sync::create('distributed_lock:create_route_with_node');
+                $locked = $locker->lock();
+            } catch (\RedisException $exception) {
+                // Redis is only used for the optional build lock; build without it when unavailable.
                 $locker = null;
-                try {
-                    $locker = Sync::create('distributed_lock:create_route_with_node');
-                    if ($locker->lock()) {
-                        $parseGenerator = [RouteAnnotation::class];
-                        if (!empty($config['node']['auto_create_node']))
-                            $parseGenerator[] = NodeAnnotation::class;
-                        $cache['modules'] = Annotation::scanAnnotation($parseGenerator, $config);
-                        $locker->unlock();
-                    }
-                } catch (\Throwable $exception) {
-                    $locker && $locker->unlock();
-                    throw new AnnotationException('message: ' . $exception->getMessage() . " file: " . $exception->getFile() . ' -> ' . $exception->getLine() . "\r\n" . $exception->getTraceAsString());
+            } catch (\Throwable $exception) {
+                throw new AnnotationException('message: ' . $exception->getMessage() . " file: " . $exception->getFile() . ' -> ' . $exception->getLine() . "\r\n" . $exception->getTraceAsString());
+            }
+            try {
+                if (!$locker || $locked) {
+                    $parseGenerator = [RouteAnnotation::class];
+                    if (!empty($config['node']['auto_create_node']))
+                        $parseGenerator[] = NodeAnnotation::class;
+                    $cache['modules'] = Annotation::scanAnnotation($parseGenerator, $config);
                 }
+            } catch (\Throwable $exception) {
+                throw new AnnotationException('message: ' . $exception->getMessage() . " file: " . $exception->getFile() . ' -> ' . $exception->getLine() . "\r\n" . $exception->getTraceAsString());
+            } finally {
+                $locker && $locked && $locker->unlock();
             }
         }
         // 注册路由

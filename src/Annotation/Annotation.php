@@ -125,10 +125,11 @@ abstract class Annotation implements Annotator
             $name = $parameter->getName();
             // Parameter dependency injection
             $attributes = $parameter->getAttributes();
+            $argument = $arguments[$k] ?? null;
             try {
-                $defaultValue = $parameter->getDefaultValue();
-                $argument = $arguments[$k] ?? null;
-                if (is_null($argument) || $argument == $defaultValue) {
+                $hasDefaultValue = $parameter->isDefaultValueAvailable();
+                $defaultValue = $hasDefaultValue ? $parameter->getDefaultValue() : null;
+                if (is_null($argument) || ($hasDefaultValue && $argument == $defaultValue)) {
                     $injectAnnotation = null;
                     foreach ($attributes as $attribute) {
                         $an = $attribute->getName();
@@ -210,6 +211,9 @@ abstract class Annotation implements Annotator
                         $repeatScan($file, $nextNamespace, $scanController);
                     continue;
                 }
+
+                if (!str_ends_with($scanController, '.php'))
+                    continue;
 
                 $class = "{$namespace}\\" . substr($scanController, 0, strpos($scanController, '.php'));
                 if (!class_exists($class))

@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Crastlin\LaravelAnnotation\Annotation\AnnotationException;
 use \RedisException;
-use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\Response;
 
 
 class InterceptorMiddleware
@@ -22,7 +22,7 @@ class InterceptorMiddleware
      * @throws AnnotationException
      * @throws RedisException
      */
-    function handle(Request $request, callable $next): Response|JsonResponse
+    function handle(Request $request, callable $next): Response
     {
         $action = $request->route()->getActionName();
         $datum = $request->all();
