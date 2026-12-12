@@ -499,7 +499,7 @@ class RouteAnnotation extends Annotation
         } else {
             $subRouteContent .= strtolower($route->method->value) . "(";
         }
-        $action = $group->classic == 'single' ? "{$class}::class" : var_export("{$route->action}", true);
+        $action = $group->classic == 'single' ? "{$class}::class" : var_export("{$class}@{$route->action}", true);
         $subRouteContent .= "'{$route->path}', {$action})";
         $name = str_replace('/', '.', $basePath);
         $name = $prefix ? $name : "{$module}.{$name}";

@@ -326,7 +326,7 @@ class InjectionAnnotation
         $hasFile = $hasPath && is_file($file);
         $injectData = $hasFile ? require $file : [];
 
-        $mtime = (string)filemtime($classFile);
+        $mtime = (string)filemtime($classFile) . ':' . md5_file($classFile);
         $basePath = base_path();
         // get parent class file modify time
         if (empty($injectData['parents']) || (!empty($injectData['mtime']) && str_contains($injectData['mtime'], '-99'))) {
@@ -352,7 +352,7 @@ class InjectionAnnotation
             foreach ($injectData['parents'] as $parent) {
                 $parentFile = "{$basePath}{$parent['file']}";
                 if (is_file($parentFile) && $st = filemtime($parentFile))
-                    $mtime .= sprintf('-%d', $st);
+                    $mtime .= sprintf('-%d:%s', $st, md5_file($parentFile));
                 else {
                     $mtime .= '-99';
                 }

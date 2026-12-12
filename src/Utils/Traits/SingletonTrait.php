@@ -61,7 +61,16 @@ trait SingletonTrait
     }
 
     /**
-     * call static method
+     * get the singleton instance for explicit static-style calls
+     */
+    static function instance(): static
+    {
+        return static::singleton();
+    }
+
+    /**
+     * call static method (PHP 8 cannot route public non-static calls here;
+     * use static::instance()->method() for those methods)
      * @param string $method
      * @param array $args
      */

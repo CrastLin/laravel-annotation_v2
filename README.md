@@ -4,7 +4,7 @@
 <a href="https://packagist.org/packages/crastlin/laravel-annotation_v2"><img src="https://img.shields.io/packagist/v/crastlin/laravel-annotation_v2" alt="Latest Version"></a>
 <a href="https://packagist.org/packages/crastlin/laravel-annotation_v2"><img src="https://img.shields.io/packagist/dt/crastlin/laravel-annotation_v2" alt="Downloads"></a>
 <img src="https://img.shields.io/badge/php-%3E%3D8.2-blue" alt="PHP >= 8.2">
-<img src="https://img.shields.io/badge/laravel-11.x%20%7C%2012.x-red" alt="Laravel 11.x | 12.x">
+<img src="https://img.shields.io/badge/laravel-12.77%2B-blue" alt="Laravel >= 12.77">
 <a href="https://packagist.org/packages/crastlin/laravel-annotation_v2"><img src="https://img.shields.io/packagist/l/crastlin/laravel-annotation_v2" alt="License"></a>
 </p>
 
@@ -18,7 +18,7 @@
 
 | 分支 | 适用环境 | 仓库 |
 |---|---|---|
-| **v2（当前文档）** | Laravel 11.x / 12.x，PHP ≥ 8.2，PHP-FPM / Octane | [CrastLin/laravel-annotation_v2](https://github.com/CrastLin/laravel-annotation_v2) |
+| **v2（当前文档）** | Laravel 12.77+，PHP ≥ 8.2，PHP-FPM / Octane | [CrastLin/laravel-annotation_v2](https://github.com/CrastLin/laravel-annotation_v2) |
 | v1 | Laravel 5.8 + PHP 7.x | [CrastLin/laravel-annotation](https://github.com/CrastLin/laravel-annotation) |
 | v1 Demo | Laravel 5.8 + PHP 7.x 使用示例 | [CrastLin/laravel-annotation-demo](https://github.com/CrastLin/laravel-annotation-demo) |
 
@@ -65,15 +65,15 @@
 | 依赖 | 版本要求 |
 |---|---|
 | PHP | ≥ 8.2（推荐 ≥ 8.3） |
-| Laravel | ≥ 11.x（推荐 12.x，[Laravel 12.x 中文文档](https://learnku.com/docs/laravel/12.x)） |
+| Laravel | ≥ 12.77（[Laravel 12.x 中文文档](https://learnku.com/docs/laravel/12.x)） |
 
 ### 1.2 安装依赖包
 
 ```shell
-composer require crastlin/laravel-annotation_v2:v2.0.5beta
+composer require crastlin/laravel-annotation_v2:v2.0.6beta
 ```
 
-> Tips：也可以直接在 `composer.json` 的 `require` 中声明：`"crastlin/laravel-annotation_v2": "v2.0.5beta"`。
+> Tips：也可以直接在 `composer.json` 的 `require` 中声明：`"crastlin/laravel-annotation_v2": "v2.0.6beta"`。
 
 ### 1.3 注册服务提供者
 
@@ -1209,6 +1209,38 @@ class UserController extends BaseController
 - **Laravel Octane**：支持 RoadRunner / Swoole / FrankenPHP。建议使用 `php artisan octane:start` 启动，`data` 目录需可写，注解缓存与路由缓存会在 worker 启动时加载。
 - **配置缓存**：执行 `php artisan config:cache` 后，`#[Env]` 注解在无法从 `env()` 取到值时会自动回退读取对应 `config`（如 `APP_ENV` → `config('app.env')`），因此建议同时保证配置项已在 `config/*.php` 中声明。
 - **强制重建**：修改注解后若未自动生效，可执行 `php artisan annotation:route` 重新生成，必要时清理 `data/routes` 目录。
+- **参数验证语义**：`#[Between(ruleValue:'1,2')]` 使用 Laravel `between` 的数值大小语义；若需限制位数请使用 `#[DigitsBetween]`。
+- **Group 顺序**：方法级 `#[Group]` 前缀排在类级前缀之前（如 `method-scope/basic/...`），与路由名中的顺序可能不同。
+
+### 6.1 运行模式适配矩阵
+
+`Singleton` 存储层与 Redis 客户端均按运行时能力自动选择，无需手工切换：
+
+| 运行模式 | Singleton 存储层 | Redis 客户端 | 复用策略 |
+| --- | --- | --- | --- |
+| PHP-FPM | `StaticStore`（进程内，随请求进程结束） | phpredis | 每请求新建连接，行为与旧版一致 |
+| Octane + RoadRunner | `StaticStore`（worker 进程常驻） | phpredis | 每 worker 复用 1 个连接 |
+| Octane + FrankenPHP | `StaticStore`（worker 线程常驻） | phpredis（线程间不共享实例） | 复用连接前执行 `ping()` 健康检查，断开则重建；连接/读/写均设超时 |
+| Octane + Swoole（默认 `enable_coroutine=false`） | `StaticStore` | phpredis | 每 worker 串行处理，等价于 RoadRunner 模型 |
+| Octane + Swoole（手动开启协程） | `CoroutineStore`（按 coroutine id 隔离） | Swoole < 6 用 `Swoole\Coroutine\Redis`；Swoole ≥ 6 用协程内独占的 phpredis | 独占借出 + 归还池，协程结束时自动归还 |
+
+判定逻辑（`Utils\Runtime`）：
+
+- `Runtime::inSwooleCoroutine()`：`extension_loaded('swoole')` 且 `Swoole\Coroutine::getCid() > 0`。只有该条件成立才启用协程存储与协程 Redis 客户端，其余场景保持 phpredis，确保 FPM / RoadRunner 零回归。
+- `Runtime::isFrankenPHP()`：`PHP_SAPI === 'frankenphp'` 或 `octane.server === 'frankenphp'`。
+- Swoole 6 起官方移除了 `Swoole\Coroutine\Redis`，连接池会自动回退为「协程内独占借用的 phpredis 连接」；因连接不会被两个协程同时持有，即使未开启 socket hook 也不会串数据，只是阻塞调用会占用 worker。
+- 未安装 `swoole` 扩展时相关分支不会被触发；`RedisClient::getRaw()` 返回原生 `\Redis`。协程模式下该值为 `null`，请改用 `RedisClient::singleton()->getInstance()`，它返回 `RedisConnection`（`set/get/del/eval/ping/close`）。
+
+Redis 相关配置项（`config/annotation.php` 的 `redis.master`）：
+
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `timeout` | `5` | 连接超时（秒），协程客户端复用该值 |
+| `read_timeout` / `write_timeout` | 与 `timeout` 相同 | phpredis 读写超时，避免僵死 socket 挂起 worker |
+| `persistent` | `false` | 开启后使用 `pconnect`，FrankenPHP 长驻线程下复用连接 |
+| `pool_size` | `32` | 协程 Redis 连接池上限（仅 Swoole 协程模式生效） |
+
+> 协程模式注意：`Singleton` 按 coroutine id 分桶存储，请求结束（协程退出）时自动清理，不要在协程之间传递存储的对象引用；`Singleton::clear()` 只清理当前协程的数据。
 
 ---
 

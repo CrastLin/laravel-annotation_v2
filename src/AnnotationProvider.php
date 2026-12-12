@@ -16,7 +16,6 @@ use Crastlin\LaravelAnnotation\Middleware\InterceptorMiddleware;
 use Crastlin\LaravelAnnotation\Annotation\NodeAnnotation;
 use Crastlin\LaravelAnnotation\Annotation\RouteAnnotation;
 use Crastlin\LaravelAnnotation\Utils\Sync;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -95,7 +94,7 @@ class AnnotationProvider extends ServiceProvider
         $cache = file_exists($cacheFile) ? require $cacheFile : [];
         $isSingle = !empty($config['route']['is_single_mode']);
         $namespace = $config['route']['namespace'] ?? 'App\Http\Controllers';
-        $requestPath = $this->app->runningInConsole() ? '' : Request::capture()->path();
+        $requestPath = $this->app->runningInConsole() ? '' : $this->app['request']->path();
         $isValidRequestPath = !empty($requestPath) && preg_match('#^(\w+)(/[\w/]+)?$#', $requestPath, $matches);
         $needBuild = empty($cache['modules']) && !$isSingle;
         if (!$needBuild && $isValidRequestPath && !empty($matches[1]))
