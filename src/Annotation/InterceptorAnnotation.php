@@ -23,6 +23,8 @@ class InterceptorAnnotation extends Annotation
         $methodValidationList = [];
         $interceptor = $interceptor ?: new \stdClass();
         foreach ($attributes as $attribute) {
+            if ($attribute->getTarget() != \Attribute::TARGET_METHOD)
+                continue;
             $name = $attribute->getName();
 
             $annotation = $attribute->newInstance();
@@ -59,6 +61,8 @@ class InterceptorAnnotation extends Annotation
         foreach ($parameters as $parameter) {
             $parameterName = $parameter->getName();
             foreach ($parameter->getAttributes() as $attribute) {
+                if ($attribute->getTarget() != \Attribute::TARGET_PARAMETER)
+                    continue;
                 $annotation = $attribute->newInstance();
                 if ($attribute->getName() == Validation::class || $annotation instanceof Validation\ValidateBase) {
                     $validate = new \stdClass();

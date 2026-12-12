@@ -3,7 +3,7 @@ declare (strict_types=1);
 
 namespace Crastlin\LaravelAnnotation\Utils;
 
-use Crastlin\LaravelAnnotation\Facades\Context;
+use Crastlin\LaravelAnnotation\Facades\Singleton;
 use Crastlin\LaravelAnnotation\Utils\Traits\RedisClientTrait;
 
 final class RedisClient
@@ -74,10 +74,10 @@ final class RedisClient
         $options = !empty($options) ? $options : config('annotation.redis.master');
         $options['db'] = !is_null($select) ? $select : (!empty($options['db']) ? (int)$options['db'] : 0);
         $rk = "redis_client_" . md5("{$options['host']}:{$options['port']}:{$options['db']}");
-        $instance = Context::exists($rk) ? Context::get($rk) : null;
+        $instance = Singleton::exists($rk) ? Singleton::get($rk) : null;
         if (!$instance) {
             $instance = new self($options);
-            Context::set($rk, $instance);
+            Singleton::set($rk, $instance);
         }
         return $instance;
     }

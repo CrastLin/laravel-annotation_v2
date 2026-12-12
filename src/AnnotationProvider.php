@@ -5,6 +5,7 @@ namespace Crastlin\LaravelAnnotation;
 use Crastlin\LaravelAnnotation\Annotation\Annotation;
 use Crastlin\LaravelAnnotation\Annotation\AnnotationException;
 use Crastlin\LaravelAnnotation\Annotation\Context;
+use Crastlin\LaravelAnnotation\Annotation\Singleton;
 use Crastlin\LaravelAnnotation\Commands\ConfigGenerator;
 use Crastlin\LaravelAnnotation\Commands\NodeGenerator;
 use Crastlin\LaravelAnnotation\Commands\NodeStoreGenerator;
@@ -60,6 +61,9 @@ class AnnotationProvider extends ServiceProvider
         );
         $this->app->singleton('crastlin.annotation.interceptor',
             fn($app) => new InterceptorAnnotation()
+        );
+        $this->app->singleton('crastlin.annotation.singleton',
+            fn($app) => new Singleton()
         );
     }
 

@@ -76,4 +76,29 @@ trait SysTrait
         $exceptionContent = "Exception Notice:" . $throwable->getMessage() . ' --> ' . $throwable->getFile() . ':' . $throwable->getLine() . ', ' . $description;
         $this->logRecord($exceptionContent, "throws/{$savePath}");
     }
+
+
+    /**
+     * 原子写入文件
+     *
+     * @param string $filename 目标文件路径
+     * @param string $data 要写入的数据
+     * @return bool 是否成功
+     */
+    function atomicWrite(string $filename, string $data): bool
+    {
+        $dir = dirname($filename);
+        $tempFile = $dir . '/' . uniqid('tmp_', true) . '.tmp';
+        if (file_put_contents($tempFile, $data) === false) {
+            if (file_exists($tempFile)) {
+                unlink($tempFile);
+            }
+            return false;
+        }
+        if (!rename($tempFile, $filename)) {
+            unlink($tempFile);
+            return false;
+        }
+        return true;
+    }
 }
