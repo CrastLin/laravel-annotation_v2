@@ -23,8 +23,6 @@ class InterceptorAnnotation extends Annotation
         $methodValidationList = [];
         $interceptor = $interceptor ?: new \stdClass();
         foreach ($attributes as $attribute) {
-            if ($attribute->getTarget() != \Attribute::TARGET_METHOD)
-                continue;
             $name = $attribute->getName();
 
             $annotation = $attribute->newInstance();
@@ -61,14 +59,13 @@ class InterceptorAnnotation extends Annotation
         foreach ($parameters as $parameter) {
             $parameterName = $parameter->getName();
             foreach ($parameter->getAttributes() as $attribute) {
-                if ($attribute->getTarget() != \Attribute::TARGET_PARAMETER)
+                $attributeName = $attribute->getName();
+                if ($attributeName != Validation::class && !is_subclass_of($attributeName, Validation\ValidateBase::class))
                     continue;
                 $annotation = $attribute->newInstance();
-                if ($attribute->getName() == Validation::class || $annotation instanceof Validation\ValidateBase) {
-                    $validate = new \stdClass();
-                    self::matchAllValidation($validate, $annotation, $attribute, $parameter->getName());
-                    $parameterValidation[$parameterName][] = $validate;
-                }
+                $validate = new \stdClass();
+                self::matchAllValidation($validate, $annotation, $attribute, $parameter->getName());
+                $parameterValidation[$parameterName][] = $validate;
             }
             if (!empty($parameterValidation))
                 $interceptor->parameterValidation = $parameterValidation;
@@ -187,12 +184,19 @@ class InterceptorAnnotation extends Annotation
             }
             $redis = RedisClient::singleton(!empty($redisConfig['db']) ? (int)$redisConfig['db'] : 0, $redisConfig)->getInstance();
 
-            if (!$redis->set($lockerKey, 1, ['nx', 'ex' => $annotation->expire ?? (!empty($lockConfig['expire']) && is_numeric($lockConfig['expire']) ? $lockConfig['expire'] : 300)])) {
+            $lockToken = uniqid('lock_', true);
+            $expire = $annotation->expire ?? (!empty($lockConfig['expire']) && is_numeric($lockConfig['expire']) ? $lockConfig['expire'] : 300);
+            if (!$redis->set($lockerKey, $lockToken, ['nx', 'ex' => $expire])) {
                 $response = !empty($annotation->response) ? $annotation->response : ['code' => $annotation->code ?? 500, 'msg' => $annotation->msg ?? 'Request busy, please try again later'];
-                return TurnBack::intoResult(ResponseCode::IS_LOCKED, 'is returned', ['code' => isset($response['code']) && ResponseCode::isMatched($response['code']) ? $response['code']->value : ResponseCode::IS_LOCKED->value, 'msg' => !empty($response['msg']) ? $response['msg'] : 'Request busy, please try again later']);
+                $code = $response['code'] ?? ResponseCode::IS_LOCKED;
+                $code = $code instanceof \Crastlin\LaravelAnnotation\Extra\ResponseCodeEnum ? $code->value : (is_numeric($code) ? (int)$code : ResponseCode::IS_LOCKED->value);
+                return TurnBack::intoResult(ResponseCode::IS_LOCKED, 'is returned', ['code' => $code, 'msg' => !empty($response['msg']) ? $response['msg'] : 'Request busy, please try again later']);
             }
             if (empty($annotation->once))
-                $releaseLocker = fn() => $redis->del($lockerKey);
+                $releaseLocker = function () use ($redis, $lockerKey, $lockToken) {
+                    $script = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
+                    return $redis->eval($script, [$lockerKey, $lockToken], 1);
+                };
         }
         // Execute the current method annotation validator
         if (!empty($validateConfig['case']) &&
@@ -227,7 +231,7 @@ class InterceptorAnnotation extends Annotation
                         throw new AnnotationException("Validation Class: {$class} is not exists");
                     $validate = new $class();
                     if (!$validate instanceof Validate)
-                        throw new AnnotationException("Validation Class: {$class} must instanceof \Crastlin\LaravelAnnotationV2\Utils\Validate");
+                        throw new AnnotationException("Validation Class: {$class} must instanceof " . Validate::class);
                     $validate = $validate->setData($data)->validate();
                     if ($validate->fails())
                         return $validate->errors()->first();

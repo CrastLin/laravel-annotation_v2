@@ -15,6 +15,8 @@ class Redis extends SyncBase
 
     protected \Redis $redis;
 
+    protected ?string $lockToken = null;
+
     public function __construct(string $name, string $prefix = '', array $options = [])
     {
         parent::__construct($name, $prefix, $options);
@@ -31,7 +33,22 @@ class Redis extends SyncBase
     function lock(int $expire = 60): bool
     {
 
-        $state = $this->redis->set($this->mk($this->lockName), 1, ['nx', 'ex' => $expire]);
+        $this->lockToken = uniqid('lock_', true);
+        $state = $this->redis->set($this->mk($this->lockName), $this->lockToken, ['nx', 'ex' => $expire]);
+        return !empty($state);
+    }
+
+
+    /**
+     * get lock status
+     * @return bool
+     * @throws Throwable
+     */
+    function status(): bool
+    {
+        if (is_null($this->lockToken))
+            return false;
+        $state = $this->redis->get($this->mk($this->lockName));
         return !empty($state);
     }
 
@@ -42,7 +59,11 @@ class Redis extends SyncBase
      */
     function unlock(): bool
     {
-        $result = $this->redis->del($this->mk($this->lockName));
+        if (is_null($this->lockToken))
+            return false;
+        $script = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
+        $result = $this->redis->eval($script, [$this->mk($this->lockName), $this->lockToken], 1);
+        $this->lockToken = null;
         return !empty($result);
     }
 

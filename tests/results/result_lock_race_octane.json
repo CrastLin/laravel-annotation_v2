@@ -1,0 +1,22 @@
+{
+    "mode": "octane",
+    "results": {
+        "A": {
+            "ok": true,
+            "case": "lock-race"
+        },
+        "B": {
+            "ok": true,
+            "case": "lock-race"
+        },
+        "C": {
+            "code": 503,
+            "msg": "RACE_BUSY",
+            "data": []
+        }
+    },
+    "A_ok": true,
+    "B_ok": true,
+    "C_ok_while_B_holds_lock": false,
+    "verdict": "PASS"
+}

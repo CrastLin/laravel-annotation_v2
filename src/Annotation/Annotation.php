@@ -137,6 +137,14 @@ abstract class Annotation implements Annotator
                             $injectAnnotation = new \stdClass();
                         } elseif ($an == Inject::class) {
                             $injectAnnotation = $attribute->newInstance();
+                        } elseif ($an == Attributes\Value::class || $an == Attributes\Env::class || str_starts_with($an, __NAMESPACE__ . '\\Attributes\\Input')) {
+                            // Input/Value/Env attributes only allow TARGET_PROPERTY, so newInstance() on a
+                            // method parameter throws. Build the metadata from reflection arguments instead.
+                            $args = $attribute->getArguments();
+                            $injectAnnotation = new \stdClass();
+                            $injectAnnotation->annotation = $an;
+                            $injectAnnotation->name = $args['name'] ?? ($args[0] ?? '');
+                            $injectAnnotation->keys = $args['keys'] ?? ($args[0] ?? []);
                         }
                         if (!$injectAnnotation)
                             continue;

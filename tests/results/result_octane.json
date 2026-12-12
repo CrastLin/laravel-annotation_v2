@@ -1,0 +1,1173 @@
+{
+    "mode": "octane",
+    "base": "http://127.0.0.1:8001",
+    "total": 43,
+    "passed": 43,
+    "failed": 0,
+    "cases": [
+        {
+            "id": "TC-R01",
+            "name": "GET basic/ping",
+            "status": "PASS",
+            "expected": "200 ok/case=ping",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "ping",
+                    "path": "basic/ping"
+                },
+                "raw": "{\"ok\":true,\"case\":\"ping\",\"path\":\"basic\\/ping\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R02",
+            "name": "POST basic/echo form",
+            "status": "PASS",
+            "expected": "200 echo POST input",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "echo",
+                    "method": "POST",
+                    "input": {
+                        "k": "v"
+                    }
+                },
+                "raw": "{\"ok\":true,\"case\":\"echo\",\"method\":\"POST\",\"input\":{\"k\":\"v\"}}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R03",
+            "name": "PUT basic/put",
+            "status": "PASS",
+            "expected": "200 ok/case=put",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "put"
+                },
+                "raw": "{\"ok\":true,\"case\":\"put\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R04",
+            "name": "PATCH basic/patch",
+            "status": "PASS",
+            "expected": "200 ok/case=patch",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "patch"
+                },
+                "raw": "{\"ok\":true,\"case\":\"patch\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R05",
+            "name": "DELETE basic/delete",
+            "status": "PASS",
+            "expected": "200 ok/case=delete",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "delete"
+                },
+                "raw": "{\"ok\":true,\"case\":\"delete\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R06",
+            "name": "OPTIONS basic/options",
+            "status": "PASS",
+            "expected": "200 ok/case=options",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "options"
+                },
+                "raw": "{\"ok\":true,\"case\":\"options\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R07",
+            "name": "ANY mapping GET/POST",
+            "status": "PASS",
+            "expected": "200 ok/case=any",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "any",
+                    "method": "GET"
+                },
+                "raw": "{\"ok\":true,\"case\":\"any\",\"method\":\"GET\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R08",
+            "name": "ANY mapping POST",
+            "status": "PASS",
+            "expected": "200 ok/method=POST",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "any",
+                    "method": "POST"
+                },
+                "raw": "{\"ok\":true,\"case\":\"any\",\"method\":\"POST\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R09",
+            "name": "where numeric accept",
+            "status": "PASS",
+            "expected": "200 id=123",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "where",
+                    "id": "123"
+                },
+                "raw": "{\"ok\":true,\"case\":\"where\",\"id\":\"123\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R10",
+            "name": "where numeric reject",
+            "status": "PASS",
+            "expected": "404",
+            "actual": {
+                "status": 404,
+                "body": {
+                    "message": "The route basic/where/abc could not be found.",
+                    "exception": "Symfony\\Component\\HttpKernel\\Exception\\NotFoundHttpException",
+                    "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Routing/AbstractRouteCollection.php",
+                    "line": 44,
+                    "trace": [
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Routing/RouteCollection.php",
+                            "line": 184,
+                            "function": "handleMatchedRoute",
+                            "class": "Illuminate\\Routing\\AbstractRouteCollection",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Routing/Router.php",
+                            "line": 777,
+                            "function": "match",
+                            "class": "Illuminate\\Routing\\RouteCollection",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Routing/Router.php",
+                            "line": 764,
+                            "function": "findRoute",
+                            "class": "Illuminate\\Routing\\Router",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Routing/Router.php",
+                            "line": 753,
+                            "function": "dispatchToRoute",
+                            "class": "Illuminate\\Routing\\Router",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php",
+                            "line": 200,
+                            "function": "dispatch",
+                            "class": "Illuminate\\Routing\\Router",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 180,
+                            "function": "Illuminate\\Foundation\\Http\\{closure}",
+                            "class": "Illuminate\\Foundation\\Http\\Kernel",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php",
+                            "line": 38,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php",
+                            "line": 31,
+                            "function": "handle",
+                            "class": "Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 219,
+                            "function": "handle",
+                            "class": "Illuminate\\Foundation\\Http\\Middleware\\ConvertEmptyStringsToNull",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php",
+                            "line": 38,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TrimStrings.php",
+                            "line": 51,
+                            "function": "handle",
+                            "class": "Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 219,
+                            "function": "handle",
+                            "class": "Illuminate\\Foundation\\Http\\Middleware\\TrimStrings",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePostSize.php",
+                            "line": 27,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 219,
+                            "function": "handle",
+                            "class": "Illuminate\\Http\\Middleware\\ValidatePostSize",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php",
+                            "line": 109,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 219,
+                            "function": "handle",
+                            "class": "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Http/Middleware/HandleCors.php",
+                            "line": 61,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 219,
+                            "function": "handle",
+                            "class": "Illuminate\\Http\\Middleware\\HandleCors",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Http/Middleware/TrustProxies.php",
+                            "line": 60,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 219,
+                            "function": "handle",
+                            "class": "Illuminate\\Http\\Middleware\\TrustProxies",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/InvokeDeferredCallbacks.php",
+                            "line": 22,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 219,
+                            "function": "handle",
+                            "class": "Illuminate\\Foundation\\Http\\Middleware\\InvokeDeferredCallbacks",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePathEncoding.php",
+                            "line": 26,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 219,
+                            "function": "handle",
+                            "class": "Illuminate\\Http\\Middleware\\ValidatePathEncoding",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 137,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php",
+                            "line": 175,
+                            "function": "then",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php",
+                            "line": 144,
+                            "function": "sendRequestThroughRouter",
+                            "class": "Illuminate\\Foundation\\Http\\Kernel",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/octane/src/ApplicationGateway.php",
+                            "line": 36,
+                            "function": "handle",
+                            "class": "Illuminate\\Foundation\\Http\\Kernel",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/octane/src/Worker.php",
+                            "line": 92,
+                            "function": "handle",
+                            "class": "Laravel\\Octane\\ApplicationGateway",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/octane/bin/roadrunner-worker",
+                            "line": 56,
+                            "function": "handle",
+                            "class": "Laravel\\Octane\\Worker",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/bin/roadrunner-worker",
+                            "line": 119,
+                            "function": "include"
+                        }
+                    ]
+                },
+                "raw": "{\n    \"message\": \"The route basic/where/abc could not be found.\",\n    \"exception\": \"Symfony\\\\Component\\\\HttpKernel\\\\Exception\\\\NotFoundHttpException\",\n    \"file"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R11",
+            "name": "match multi methods",
+            "status": "PASS",
+            "expected": "200 id=9",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "multi",
+                    "id": "9"
+                },
+                "raw": "{\"ok\":true,\"case\":\"multi\",\"id\":\"9\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R12",
+            "name": "named route",
+            "status": "PASS",
+            "expected": "name=basic.route-name",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "route-name",
+                    "name": "basic.route-name"
+                },
+                "raw": "{\"ok\":true,\"case\":\"route-name\",\"name\":\"basic.route-name\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R13",
+            "name": "method-level Group prefix",
+            "status": "PASS",
+            "expected": "200 ok (method-level Group)",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "method-group"
+                },
+                "raw": "{\"ok\":true,\"case\":\"method-group\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R14",
+            "name": "resource index",
+            "status": "PASS",
+            "expected": "200 resource.index",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "resource.index"
+                },
+                "raw": "{\"ok\":true,\"case\":\"resource.index\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R15",
+            "name": "resource store",
+            "status": "PASS",
+            "expected": "200 resource.store",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "resource.store"
+                },
+                "raw": "{\"ok\":true,\"case\":\"resource.store\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R16",
+            "name": "resource show",
+            "status": "PASS",
+            "expected": "200 resource.show id=5",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "resource.show",
+                    "id": "5"
+                },
+                "raw": "{\"ok\":true,\"case\":\"resource.show\",\"id\":\"5\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R17",
+            "name": "resource update",
+            "status": "PASS",
+            "expected": "200 resource.update id=5",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "resource.update",
+                    "id": "5"
+                },
+                "raw": "{\"ok\":true,\"case\":\"resource.update\",\"id\":\"5\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R18",
+            "name": "resource destroy",
+            "status": "PASS",
+            "expected": "200 resource.destroy id=5",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "resource.destroy",
+                    "id": "5"
+                },
+                "raw": "{\"ok\":true,\"case\":\"resource.destroy\",\"id\":\"5\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R19",
+            "name": "invokable-style route",
+            "status": "PASS",
+            "expected": "200 case=single",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "single"
+                },
+                "raw": "{\"ok\":true,\"case\":\"single\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-R20",
+            "name": "unknown route 404",
+            "status": "PASS",
+            "expected": "404",
+            "actual": {
+                "status": 404,
+                "body": {
+                    "message": "The route no-such-route could not be found.",
+                    "exception": "Symfony\\Component\\HttpKernel\\Exception\\NotFoundHttpException",
+                    "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Routing/AbstractRouteCollection.php",
+                    "line": 44,
+                    "trace": [
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Routing/RouteCollection.php",
+                            "line": 184,
+                            "function": "handleMatchedRoute",
+                            "class": "Illuminate\\Routing\\AbstractRouteCollection",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Routing/Router.php",
+                            "line": 777,
+                            "function": "match",
+                            "class": "Illuminate\\Routing\\RouteCollection",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Routing/Router.php",
+                            "line": 764,
+                            "function": "findRoute",
+                            "class": "Illuminate\\Routing\\Router",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Routing/Router.php",
+                            "line": 753,
+                            "function": "dispatchToRoute",
+                            "class": "Illuminate\\Routing\\Router",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php",
+                            "line": 200,
+                            "function": "dispatch",
+                            "class": "Illuminate\\Routing\\Router",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 180,
+                            "function": "Illuminate\\Foundation\\Http\\{closure}",
+                            "class": "Illuminate\\Foundation\\Http\\Kernel",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php",
+                            "line": 38,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php",
+                            "line": 31,
+                            "function": "handle",
+                            "class": "Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 219,
+                            "function": "handle",
+                            "class": "Illuminate\\Foundation\\Http\\Middleware\\ConvertEmptyStringsToNull",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php",
+                            "line": 38,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TrimStrings.php",
+                            "line": 51,
+                            "function": "handle",
+                            "class": "Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 219,
+                            "function": "handle",
+                            "class": "Illuminate\\Foundation\\Http\\Middleware\\TrimStrings",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePostSize.php",
+                            "line": 27,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 219,
+                            "function": "handle",
+                            "class": "Illuminate\\Http\\Middleware\\ValidatePostSize",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php",
+                            "line": 109,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 219,
+                            "function": "handle",
+                            "class": "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Http/Middleware/HandleCors.php",
+                            "line": 61,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 219,
+                            "function": "handle",
+                            "class": "Illuminate\\Http\\Middleware\\HandleCors",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Http/Middleware/TrustProxies.php",
+                            "line": 60,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 219,
+                            "function": "handle",
+                            "class": "Illuminate\\Http\\Middleware\\TrustProxies",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/InvokeDeferredCallbacks.php",
+                            "line": 22,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 219,
+                            "function": "handle",
+                            "class": "Illuminate\\Foundation\\Http\\Middleware\\InvokeDeferredCallbacks",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePathEncoding.php",
+                            "line": 26,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 219,
+                            "function": "handle",
+                            "class": "Illuminate\\Http\\Middleware\\ValidatePathEncoding",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",
+                            "line": 137,
+                            "function": "Illuminate\\Pipeline\\{closure}",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php",
+                            "line": 175,
+                            "function": "then",
+                            "class": "Illuminate\\Pipeline\\Pipeline",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php",
+                            "line": 144,
+                            "function": "sendRequestThroughRouter",
+                            "class": "Illuminate\\Foundation\\Http\\Kernel",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/octane/src/ApplicationGateway.php",
+                            "line": 36,
+                            "function": "handle",
+                            "class": "Illuminate\\Foundation\\Http\\Kernel",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/octane/src/Worker.php",
+                            "line": 92,
+                            "function": "handle",
+                            "class": "Laravel\\Octane\\ApplicationGateway",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/laravel/octane/bin/roadrunner-worker",
+                            "line": 56,
+                            "function": "handle",
+                            "class": "Laravel\\Octane\\Worker",
+                            "type": "->"
+                        },
+                        {
+                            "file": "/wwwroot/aispace/laravel_annotation/vendor/bin/roadrunner-worker",
+                            "line": 119,
+                            "function": "include"
+                        }
+                    ]
+                },
+                "raw": "{\n    \"message\": \"The route no-such-route could not be found.\",\n    \"exception\": \"Symfony\\\\Component\\\\HttpKernel\\\\Exception\\\\NotFoundHttpException\",\n    \"file\":"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-V01",
+            "name": "required validation reject",
+            "status": "PASS",
+            "expected": "code!=0 msg contains 留言",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "code": 500,
+                    "msg": "留言不能为空",
+                    "data": []
+                },
+                "raw": "{\"code\":500,\"msg\":\"\\u7559\\u8a00\\u4e0d\\u80fd\\u4e3a\\u7a7a\",\"data\":{}}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-V02",
+            "name": "required validation accept",
+            "status": "PASS",
+            "expected": "200 ok",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "validate",
+                    "message": "hello"
+                },
+                "raw": "{\"ok\":true,\"case\":\"validate\",\"message\":\"hello\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-V03",
+            "name": "batch validation reject",
+            "status": "PASS",
+            "expected": "code!=0",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "code": 500,
+                    "msg": "用户名不能为空",
+                    "data": []
+                },
+                "raw": "{\"code\":500,\"msg\":\"\\u7528\\u6237\\u540d\\u4e0d\\u80fd\\u4e3a\\u7a7a\",\"data\":{}}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-V04",
+            "name": "custom Validate class reject",
+            "status": "PASS",
+            "expected": "code!=0 for <script>",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "code": 500,
+                    "msg": "留言为空或不正确",
+                    "data": []
+                },
+                "raw": "{\"code\":500,\"msg\":\"\\u7559\\u8a00\\u4e3a\\u7a7a\\u6216\\u4e0d\\u6b63\\u786e\",\"data\":{}}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-V05",
+            "name": "custom Validate class accept",
+            "status": "PASS",
+            "expected": "200 ok",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "validate-class"
+                },
+                "raw": "{\"ok\":true,\"case\":\"validate-class\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-V06",
+            "name": "independent Required attribute",
+            "status": "PASS",
+            "expected": "code!=0 when username missing",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "code": 500,
+                    "msg": "用户名不能为空",
+                    "data": []
+                },
+                "raw": "{\"code\":500,\"msg\":\"\\u7528\\u6237\\u540d\\u4e0d\\u80fd\\u4e3a\\u7a7a\",\"data\":{}}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-V07",
+            "name": "parameter Between valid",
+            "status": "PASS",
+            "expected": "200 id=1",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "param",
+                    "id": 1
+                },
+                "raw": "{\"ok\":true,\"case\":\"param\",\"id\":1}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-V08",
+            "name": "parameter Between rejects 123 (3 digits)",
+            "status": "PASS",
+            "expected": "code!=0 (id=123 outside 1-2 digits)",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "code": 500,
+                    "msg": "id不在允许范围",
+                    "data": []
+                },
+                "raw": "{\"code\":500,\"msg\":\"id\\u4e0d\\u5728\\u5141\\u8bb8\\u8303\\u56f4\",\"data\":[]}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-L01",
+            "name": "SyncLock suffix by post.id",
+            "status": "PASS",
+            "expected": "1 success / 1 locked",
+            "actual": {
+                "ok": 1,
+                "locked": 1,
+                "bodies": [
+                    {
+                        "ok": true,
+                        "case": "lock",
+                        "id": "21"
+                    },
+                    {
+                        "code": 503,
+                        "msg": "BUSY",
+                        "data": []
+                    }
+                ]
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-L02",
+            "name": "SyncLock suffix tolerates extra fields",
+            "status": "PASS",
+            "expected": "at least 1 success",
+            "actual": {
+                "bodies": [
+                    {
+                        "ok": true,
+                        "case": "lock",
+                        "id": "23"
+                    },
+                    {
+                        "code": 503,
+                        "msg": "BUSY",
+                        "data": []
+                    }
+                ]
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-L03",
+            "name": "SyncLock different ids not blocked",
+            "status": "PASS",
+            "expected": "both 200 ok",
+            "actual": [
+                {
+                    "ok": true,
+                    "case": "lock",
+                    "id": "23"
+                },
+                {
+                    "ok": true,
+                    "case": "lock",
+                    "id": "24"
+                }
+            ],
+            "note": ""
+        },
+        {
+            "id": "TC-L04",
+            "name": "SyncLock once keeps lock",
+            "status": "PASS",
+            "expected": "second request locked",
+            "actual": [
+                {
+                    "ok": true,
+                    "case": "lock-once"
+                },
+                {
+                    "code": 503,
+                    "msg": "ONCE_BUSY",
+                    "data": []
+                }
+            ],
+            "note": ""
+        },
+        {
+            "id": "TC-L05",
+            "name": "SyncLock by header token",
+            "status": "PASS",
+            "expected": "1 success / 1 locked",
+            "actual": {
+                "ok": 1,
+                "locked": 1,
+                "bodies": [
+                    {
+                        "code": 503,
+                        "msg": "TOKEN_BUSY",
+                        "data": []
+                    },
+                    {
+                        "ok": true,
+                        "case": "lock-token"
+                    }
+                ]
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-L06",
+            "name": "SyncLock different tokens",
+            "status": "PASS",
+            "expected": "both 200 ok",
+            "actual": [
+                {
+                    "ok": true,
+                    "case": "lock-token"
+                },
+                {
+                    "ok": true,
+                    "case": "lock-token"
+                }
+            ],
+            "note": ""
+        },
+        {
+            "id": "TC-L07",
+            "name": "SyncLock custom response code",
+            "status": "PASS",
+            "expected": "locked response code=418",
+            "actual": [
+                418
+            ],
+            "note": ""
+        },
+        {
+            "id": "TC-D01",
+            "name": "Env/Value/Input/Inject properties",
+            "status": "PASS",
+            "expected": "env=local debug=true marker=checker-passed token=abc allInput.a=1",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "props",
+                    "env": "local",
+                    "debug": true,
+                    "marker": "checker-passed",
+                    "token": "abc",
+                    "allInput": {
+                        "a": "1"
+                    },
+                    "params": []
+                },
+                "raw": "{\"ok\":true,\"case\":\"props\",\"env\":\"local\",\"debug\":true,\"marker\":\"checker-passed\",\"token\":\"abc\",\"allInput\":{\"a\":\"1\"},\"params\":[]}"
+            },
+            "note": "GET /inject/props?a=1"
+        },
+        {
+            "id": "TC-D02",
+            "name": "parameter Autowired/Inject",
+            "status": "PASS",
+            "expected": "params.x=9 token=tk",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "param-inject",
+                    "params": {
+                        "x": "9"
+                    },
+                    "token": "tk"
+                },
+                "raw": "{\"ok\":true,\"case\":\"param-inject\",\"params\":{\"x\":\"9\"},\"token\":\"tk\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-D03",
+            "name": "Injection::bindAndRefresh",
+            "status": "PASS",
+            "expected": "before=rf after=refreshed-token",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "refresh",
+                    "before": "rf",
+                    "after": "refreshed-token"
+                },
+                "raw": "{\"ok\":true,\"case\":\"refresh\",\"before\":\"rf\",\"after\":\"refreshed-token\"}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-D04",
+            "name": "interface proxy + impl property injection",
+            "status": "PASS",
+            "expected": "proxy result value=hi marker=checker-passed",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "proxy",
+                    "result": {
+                        "value": "hi",
+                        "marker": "checker-passed",
+                        "instance": 2212
+                    }
+                },
+                "raw": "{\"ok\":true,\"case\":\"proxy\",\"result\":{\"value\":\"hi\",\"marker\":\"checker-passed\",\"instance\":2212}}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-D05",
+            "name": "Context scoped cross-request isolation",
+            "status": "PASS",
+            "expected": "before=null in every request",
+            "actual": [
+                {
+                    "ok": true,
+                    "case": "context",
+                    "before": null,
+                    "after": "alpha",
+                    "sameRequest": true
+                },
+                {
+                    "ok": true,
+                    "case": "context",
+                    "before": null,
+                    "after": "beta",
+                    "sameRequest": true
+                }
+            ],
+            "note": ""
+        },
+        {
+            "id": "TC-D06",
+            "name": "SingletonTrait request isolation",
+            "status": "PASS",
+            "expected": "hits=1 per request",
+            "actual": [
+                {
+                    "ok": true,
+                    "case": "singleton",
+                    "instance": "svc_6b1d526a47c242.86496752",
+                    "hits": 1
+                },
+                {
+                    "ok": true,
+                    "case": "singleton",
+                    "instance": "svc_6b1d526a489382.93272918",
+                    "hits": 1
+                }
+            ],
+            "note": ""
+        },
+        {
+            "id": "TC-D07",
+            "name": "RedisClient singleton with password",
+            "status": "PASS",
+            "expected": "ping=true",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "redis",
+                    "ping": true,
+                    "object": 2034
+                },
+                "raw": "{\"ok\":true,\"case\":\"redis\",\"ping\":true,\"object\":2034}"
+            },
+            "note": ""
+        },
+        {
+            "id": "TC-D08",
+            "name": "header value injection via Inject",
+            "status": "PASS",
+            "expected": "header=hv",
+            "actual": {
+                "status": 200,
+                "body": {
+                    "ok": true,
+                    "case": "header-attr",
+                    "header": "hv"
+                },
+                "raw": "{\"ok\":true,\"case\":\"header-attr\",\"header\":\"hv\"}"
+            },
+            "note": ""
+        }
+    ]
+}

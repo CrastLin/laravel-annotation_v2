@@ -1,0 +1,18 @@
+{
+    "mode": "fpm",
+    "base": "http://172.17.0.8",
+    "singleton_hits": [
+        1
+    ],
+    "singleton_instances": 20,
+    "injection_cross_talk": [],
+    "context_before_non_null": [],
+    "redis_object_ids": [
+        1051,
+        1051,
+        1051,
+        1051,
+        1051
+    ],
+    "result": "PASS"
+}

@@ -321,13 +321,19 @@ class RouteAnnotation extends Annotation
         if (!is_dir($savePath))
             mkdir($savePath, 0755, true);
         $saveFile = "{$savePath}map.php";
-        file_put_contents($saveFile, "<?php\r\nreturn " . var_export($mapSet, true) . ';');
+        $tmpFile = "{$saveFile}.tmp." . getmypid();
+        file_put_contents($tmpFile, "<?php\r\nreturn " . var_export($mapSet, true) . ';');
+        rename($tmpFile, $saveFile);
         // save modules cache
         $cache = ['modules' => $modules, 'prefixes' => $prefixes, 'resources' => $resources];
         $cacheFile = "{$savePath}cache.php";
-        file_put_contents($cacheFile, "<?php\r\nreturn " . var_export($cache, true) . ';');
+        $tmpFile = "{$cacheFile}.tmp." . getmypid();
+        file_put_contents($tmpFile, "<?php\r\nreturn " . var_export($cache, true) . ';');
+        rename($tmpFile, $cacheFile);
         $interceptorFile = "{$savePath}interceptor.php";
-        file_put_contents($interceptorFile, "<?php\r\nreturn " . var_export($interceptors, true) . ';');
+        $tmpFile = "{$interceptorFile}.tmp." . getmypid();
+        file_put_contents($tmpFile, "<?php\r\nreturn " . var_export($interceptors, true) . ';');
+        rename($tmpFile, $interceptorFile);
     }
 
     // Generate ResourceMapping routing configuration file through operation
@@ -437,7 +443,9 @@ class RouteAnnotation extends Annotation
                 $routeContent .= 'middleware(' . (is_array($group->middleware) ? var_export($group->middleware, true) : "'{$group->middleware}'") . ")\r\n->";
             }
             if ($group->classic == 'single') {
-                $routeContent .= self::generateSubRoute($mapSet, $group, $group, $class, $hasDomain, $prefix, $module, $interceptors) . ";\r\n";
+                $route = $group->routeList[0] ?? $group;
+                $singleRoute = self::generateSubRoute($mapSet, $route, $group, $class, $hasDomain, $prefix, $module, $interceptors);
+                $routeContent .= substr($singleRoute, strlen('Route::')) . ";\r\n";
                 continue;
             }
             $routeContent .= "controller({$class}::class)->group(function(){\r\n";
@@ -491,7 +499,8 @@ class RouteAnnotation extends Annotation
         } else {
             $subRouteContent .= strtolower($route->method->value) . "(";
         }
-        $subRouteContent .= $group->classic == 'single' ? "'{$route->path}', {$class}::class)" : "'{$route->path}', '{$route->action}')";
+        $action = $group->classic == 'single' ? "{$class}::class" : var_export("{$route->action}", true);
+        $subRouteContent .= "'{$route->path}', {$action})";
         $name = str_replace('/', '.', $basePath);
         $name = $prefix ? $name : "{$module}.{$name}";
         $subRouteContent .= "->name('{$name}')";

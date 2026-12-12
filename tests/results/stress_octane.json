@@ -1,0 +1,18 @@
+{
+    "mode": "octane",
+    "base": "http://127.0.0.1:8001",
+    "singleton_hits": [
+        1
+    ],
+    "singleton_instances": 20,
+    "injection_cross_talk": [],
+    "context_before_non_null": [],
+    "redis_object_ids": [
+        2034,
+        2159,
+        2034,
+        2159,
+        2034
+    ],
+    "result": "PASS"
+}

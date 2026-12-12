@@ -681,6 +681,10 @@ php;
                     break;
                 case Env::class:
                     $value = env("{$property->name}");
+                    if (is_null($value)) {
+                        $key = strtolower(str_replace('_', '.', $property->name));
+                        $value = config("app.{$key}") ?? config($key);
+                    }
                     break;
                 case Input::class:
                     $value = request()?->input($property->name);
@@ -769,7 +773,9 @@ php;
         $parameterType = $parameter->getType();
         $std = new \stdClass();
         $std->target = $parameter->getName();
+        $std->annotation = $annotation->annotation ?? '';
         $std->name = !empty($annotation->name) ? $annotation->name : '';
+        $std->keys = $annotation->keys ?? [];
         $std->parameters = !empty($annotation->parameters) ? $annotation->parameters : [];
         $std->typeof = self::normalizeType($parameterType);
         if ($parameter->isDefaultValueAvailable())

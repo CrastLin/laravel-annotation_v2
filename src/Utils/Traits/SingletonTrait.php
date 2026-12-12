@@ -65,7 +65,7 @@ trait SingletonTrait
      * @param string $method
      * @param array $args
      */
-    static function __callStatus(string $method, array $args = [])
+    static function __callStatic(string $method, array $args = [])
     {
         $object = static::singleton();
         if (!method_exists($object, $method))
