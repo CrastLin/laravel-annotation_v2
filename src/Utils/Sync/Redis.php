@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Crastlin\LaravelAnnotation\Utils\Sync;
 
-use Crastlin\LaravelAnnotation\Utils\Redis\RedisConnection;
 use Crastlin\LaravelAnnotation\Utils\RedisClient;
 use Crastlin\LaravelAnnotation\Utils\Traits\RedisClientTrait;
 use \Throwable;
@@ -14,7 +13,7 @@ class Redis extends SyncBase
 
     protected string $director = ':';
 
-    protected RedisConnection $redis;
+    protected \Redis $redis;
 
     protected ?string $lockToken = null;
 
@@ -50,7 +49,7 @@ class Redis extends SyncBase
         if (is_null($this->lockToken))
             return false;
         $state = $this->redis->get($this->mk($this->lockName));
-        return !empty($state) && $state === $this->lockToken;
+        return !empty($state);
     }
 
     /**
