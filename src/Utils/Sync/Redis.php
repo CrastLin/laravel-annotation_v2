@@ -49,7 +49,7 @@ class Redis extends SyncBase
         if (is_null($this->lockToken))
             return false;
         $state = $this->redis->get($this->mk($this->lockName));
-        return !empty($state);
+        return !empty($state) && $state === $this->lockToken;
     }
 
     /**
