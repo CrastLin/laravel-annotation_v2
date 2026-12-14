@@ -13,7 +13,7 @@
         "php": ">=8.2",
         "ext-json": "*",
         "ext-redis": "*",
-        "laravel/framework": "^v12.77.0"
+        "laravel/framework": "^v12.*"
     },
     "autoload": {
         "psr-4": {
