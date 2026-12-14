@@ -12,8 +12,10 @@
     "require": {
         "php": ">=8.2",
         "ext-json": "*",
-        "ext-redis": "*",
-        "laravel/framework": "^v12.77.0"
+        "laravel/framework": "^12.0"
+    },
+    "suggest": {
+        "ext-redis": "Needed by #[SyncLock], #[SyncLockByToken] and the built-in Redis client; omit it when the package is used only for routing, injection or validation."
     },
     "autoload": {
         "psr-4": {

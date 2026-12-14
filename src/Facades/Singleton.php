@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static mixed get(string $name)
  * @method static void unset(string $name)
  * @method static void clear()
+ * @method static void release()
  */
 class Singleton extends Facade
 {

@@ -4,9 +4,11 @@
 <a href="https://packagist.org/packages/crastlin/laravel-annotation_v2"><img src="https://img.shields.io/packagist/v/crastlin/laravel-annotation_v2" alt="Latest Version"></a>
 <a href="https://packagist.org/packages/crastlin/laravel-annotation_v2"><img src="https://img.shields.io/packagist/dt/crastlin/laravel-annotation_v2" alt="Downloads"></a>
 <img src="https://img.shields.io/badge/php-%3E%3D8.2-blue" alt="PHP >= 8.2">
-<img src="https://img.shields.io/badge/laravel-11.x%20%7C%2012.x-red" alt="Laravel 11.x | 12.x">
+<img src="https://img.shields.io/badge/laravel-12.0%2B-blue" alt="Laravel >= 12.0">
 <a href="https://packagist.org/packages/crastlin/laravel-annotation_v2"><img src="https://img.shields.io/packagist/l/crastlin/laravel-annotation_v2" alt="License"></a>
 </p>
+
+> Chinese version: [README.md](README.md)
 
 > PHP 8 introduced native support for [attributes](https://www.php.net/releases/8.0/en), which lets us build faster and more convenient annotation tooling. `laravel-annotation_v2` is built on native attributes and provides routing, menu/permission nodes, interceptors (concurrency locks / validator integration) and dependency injection. It also supports Laravel Octane's long-lived worker mode and adds a Context facade for storing custom data and objects within the request lifecycle, plus hot updates for service injection bindings (useful for invoke-proxy calls).
 
@@ -18,7 +20,7 @@
 
 | Branch | Environment | Repository |
 |---|---|---|
-| **v2 (this document)** | Laravel 11.x / 12.x, PHP ≥ 8.2, PHP-FPM / Octane | [CrastLin/laravel-annotation_v2](https://github.com/CrastLin/laravel-annotation_v2) |
+| **v2 (this document)** | Laravel 12.0+, PHP ≥ 8.2, PHP-FPM / Octane | [CrastLin/laravel-annotation_v2](https://github.com/CrastLin/laravel-annotation_v2) |
 | v1 | Laravel 5.8 + PHP 7.x | [CrastLin/laravel-annotation](https://github.com/CrastLin/laravel-annotation) |
 | v1 Demo | Laravel 5.8 + PHP 7.x examples | [CrastLin/laravel-annotation-demo](https://github.com/CrastLin/laravel-annotation-demo) |
 
@@ -35,6 +37,8 @@
   - [2.3 Route groups](#23-route-groups)
   - [2.4 Resource routes](#24-resource-routes)
   - [2.5 Generating routes](#25-generating-routes)
+  - [2.6 Route naming and fallback routes](#26-route-naming-and-fallback-routes)
+  - [2.7 Route annotation cheat sheet](#27-route-annotation-cheat-sheet)
 - [3. Menu and Permissions](#3-menu-and-permissions)
   - [3.1 Configure the first node](#31-configure-the-first-node)
   - [3.2 Configure parent nodes](#32-configure-parent-nodes)
@@ -45,6 +49,7 @@
   - [4.2 SyncLock parameters](#42-synclock-parameters)
   - [4.3 Validators](#43-validators)
   - [4.4 Parameter validation](#44-parameter-validation)
+  - [4.5 Validation annotation cheat sheet](#45-validation-annotation-cheat-sheet)
 - [5. Dependency Injection](#5-dependency-injection)
   - [5.1 Three approaches](#51-three-approaches)
   - [5.2 Controller injection](#52-controller-injection)
@@ -53,8 +58,12 @@
   - [5.5 Custom class injection](#55-custom-class-injection)
   - [5.6 Interface injection](#56-interface-injection)
 - [6. Runtime and Compatibility](#6-runtime-and-compatibility)
+  - [6.1 Runtime compatibility matrix](#61-runtime-compatibility-matrix)
+  - [6.2 Command cheat sheet](#62-command-cheat-sheet)
 - [7. Contributing](#7-contributing)
 - [8. Important Notice](#8-important-notice)
+- [9. FAQ](#9-faq)
+- [10. Versions and Upgrades](#10-versions-and-upgrades)
 
 ---
 
@@ -65,15 +74,16 @@
 | Dependency | Version |
 |---|---|
 | PHP | ≥ 8.2 (≥ 8.3 recommended) |
-| Laravel | ≥ 11.x (12.x recommended) |
+| Laravel | ≥ 12.0 |
+| ext-redis | Optional; required only by `#[SyncLock]`, `#[SyncLockByToken]` and the built-in Redis client |
 
 ### 1.2 Install the package
 
 ```shell
-composer require crastlin/laravel-annotation_v2:v2.0.5beta
+composer require crastlin/laravel-annotation_v2:v2.0.6beta
 ```
 
-> Tip: you can also declare it in `composer.json`'s `require` section: `"crastlin/laravel-annotation_v2": "v2.0.5beta"`.
+> Tip: you can also declare it in `composer.json`'s `require` section: `"crastlin/laravel-annotation_v2": "v2.0.6beta"`.
 
 ### 1.3 Register the service provider
 
@@ -132,7 +142,7 @@ The annotation above generates a route file under `/data/routes`:
 
 ```php
 Route::controller(App\Http\Controllers\Portal\IndexController::class)->group(function () {
-    Route::any('index', 'home')->name('index');
+    Route::any('index', 'App\\Http\\Controllers\\Portal\\IndexController@home')->name('index');
 });
 ```
 
@@ -174,7 +184,7 @@ This restricts the route to POST only; the generated route file is:
 
 ```php
 Route::controller(App\Http\Controllers\Portal\IndexController::class)->group(function () {
-    Route::post('index', 'home')->name('index');
+    Route::post('index', 'App\\Http\\Controllers\\Portal\\IndexController@home')->name('index');
 });
 ```
 
@@ -218,8 +228,8 @@ Generated routes:
 ```php
 Route::prefix('api')
     ->controller(App\Http\Controllers\Portal\IndexController::class)->group(function () {
-        Route::post('index', 'home')->name('api.home');
-        Route::post('article', 'news')->name('api.news');
+        Route::post('index', 'App\\Http\\Controllers\\Portal\\IndexController@home')->name('api.home');
+        Route::post('article', 'App\\Http\\Controllers\\Portal\\IndexController@news')->name('api.news');
     });
 ```
 
@@ -259,8 +269,8 @@ Route::prefix('api')
         0 => 'checker',
     ))
     ->controller(App\Http\Controllers\Portal\IndexController::class)->group(function () {
-        Route::post('index', 'home')->name('api.home');
-        Route::post('article', 'news')->name('api.news');
+        Route::post('index', 'App\\Http\\Controllers\\Portal\\IndexController@home')->name('api.home');
+        Route::post('article', 'App\\Http\\Controllers\\Portal\\IndexController@news')->name('api.news');
     });
 ```
 
@@ -373,6 +383,84 @@ sudo -u www php artisan annotation:route
 ```
 
 > Tip: configure a hook in production to regenerate routes after each release.
+
+### 2.6 Route naming and fallback routes
+
+The `name` parameter of `#[XxxMapping]` sets the route name explicitly; when omitted, the name is derived from the resolved path (keeping module/prefix segments):
+
+```php
+#[Controller]
+class UserController
+{
+    #[GetMapping('profile', name: 'user.profile')]
+    function profile()
+    {
+        // route('user.profile')
+    }
+
+    // Module-level fallback: emits Route::fallback(...) outside all controller groups
+    #[Fallback(name: 'fallback')]
+    function notFound()
+    {
+        return response()->json(['code' => 404, 'msg' => 'Not Found'], 404);
+    }
+}
+```
+
+> Tip: only the first `Fallback` of each module is used; other route attributes on the same method are ignored; single-route and resource controllers do not take part in fallback collection.
+
+### 2.7 Route annotation cheat sheet
+
+> Route attributes require `#[Controller]` on the class; resource routes add `#[ResourceMapping]` / `#[ApiResourceMapping]`. A method without a route attribute produces no route.
+
+**By HTTP method (method level)**
+
+| Attribute | Generates | Notes |
+|---|---|---|
+| `#[GetMapping]` | `Route::get()` | Read |
+| `#[PostMapping]` | `Route::post()` | Submit |
+| `#[PutMapping]` | `Route::put()` | Full update |
+| `#[PatchMapping]` | `Route::patch()` | Partial update |
+| `#[DeleteMapping]` | `Route::delete()` | Delete |
+| `#[OptionsMapping]` | `Route::options()` | Preflight |
+| `#[AnyMapping]` | `Route::any()` | Any verb |
+| `#[RequestMapping]` | `Route::match(['GET','POST'], ...)` | Fixed GET + POST; constructor takes only `path` and `name` |
+| `#[MatchMapping]` | `Route::match([...])` | First argument is a `Method` array, then `path` and `name` |
+| `#[Route]` | Chosen by `method` / `methods` | Generic form; `method` defaults to `Method::ANY`, non-empty `methods` switches to `match` |
+
+**Class-level grouping and route properties**
+
+| Attribute | Target | Notes |
+|---|---|---|
+| `#[Controller]` | Class | Marks an annotation controller for scanning |
+| `#[Group(prefix, middleware, domain)]` | Class | Prefix + middleware + domain group |
+| `#[Prefix('admin')]` | Class | Path prefix only |
+| `#[Domain('api.example.com')]` | Class | Binds the route to a domain |
+| `#[Middleware('auth')]` | Class | Appends route middleware; arrays supported |
+| `#[ResourceMapping]` / `#[ApiResourceMapping]` | Class | Resource routes (`resource` / `apiResource`) |
+
+**Parameter constraints (standalone route attributes, `path` required)**
+
+| Attribute | Generates |
+|---|---|
+| `#[RouteWhere('user/{id}', ['id' => '\d+'])]` | `Route::post('user/{id}')->where(['id' => '\d+'])` |
+| `#[RouteWhereIn('user/{id}', 'id', '1,2,3')]` | `Route::post('user/{id}')->whereIn(['id'], ['1','2','3'])` |
+| `#[RouteWhereAlpha('user/{nick}', keys: 'nick')]` | `Route::post('user/{nick}')->whereAlpha(['nick'])` |
+| `#[RouteWhereAlphaNum]` / `#[RouteWhereNumeric]` / `#[RouteWhereUuid]` | Also emit `Route::post(...)` and append `whereAlphaNum` / `whereNumeric` / `whereUuid`; `keys` defaults to `*` (all parameters) |
+
+> These attributes are route definitions themselves (default `Method::POST`) and accept `method:` and `name:`; the generic `#[Route]` can also constrain via `where:`. Do not combine them with `#[GetMapping]` and friends on the same method.
+
+**Fallback and naming**
+
+| Attribute / parameter | Notes |
+|---|---|
+| `#[Fallback]` / `#[Fallback(name: 'fallback')]` | Module-level fallback emitting `Route::fallback()` |
+| `name:` parameter | Explicit route name; derived from the final path when omitted |
+
+> Conventions and limits:
+> - When `path` is omitted it is built from `controller directory / method name`; when `name` is omitted it is built from the final path (module and prefix included).
+> - Only the first `#[Fallback]` per module is used; other route attributes on that method are ignored; single/resource controllers are skipped.
+> - A method-level `#[Group]` prefix is prepended before class-level prefixes; keep that in mind when reading names and paths (see section 6).
 
 ---
 
@@ -866,6 +954,36 @@ The annotation above validates that the request `id` is between 1 and 2.
 
 > Tip: like method validators, multiple parameter validators can be combined (e.g. `#[Required]` plus `#[Numeric]`).
 
+### 4.5 Validation annotation cheat sheet
+
+> All classes live in `Crastlin\LaravelAnnotation\Annotation\Attributes\Validation`, may be applied to a method or a parameter, and may be stacked. Shared constructor arguments: `field`, `attribute`, `message`, `ruleValue`.
+
+| Category | Attributes |
+|---|---|
+| Required and presence | `Required`, `RequiredIf`, `RequiredUnless`, `RequiredWith`, `RequiredWithAll`, `RequiredWithout`, `RequiredWithoutAll`, `RequiredArrayKeys`, `Filled`, `Present`, `Nullable` |
+| Types | `Integer`, `Numeric`, `Boolean`, `IsArray`, `IsDate`, `Json`, `File`, `Image`, `Enum` |
+| Numeric and length | `Between`, `Digits`, `DigitsBetween`, `Gt`, `Gte`, `Lt`, `Lte`, `Max`, `Min`, `MultipleOf`, `Size` |
+| Date and time | `After`, `AfterOrEqual`, `Before`, `BeforeOrEqual`, `DateEquals`, `DateFormat` |
+| Format and network | `Alpha`, `AlphaDash`, `AlphaNum`, `Email`, `Regex`, `NotRegex`, `StartsWith`, `ActiveUrl`, `Url`, `Uuid`, `Ip`, `Ipv4`, `Ipv6`, `MacAddress`, `Timezone` |
+| Collections and uniqueness | `In`, `NotIn`, `InArray`, `Distinct` |
+| Database | `Exists`, `Unique`, `CurrentPassword` |
+| Files | `Mimes`, `Mimetypes`, `Dimensions` |
+| Conditional and mutual exclusion | `Same`, `Different`, `Confirmed`, `Accepted`, `AcceptedIf`, `Declined`, `DeclinedIf`, `Prohibited`, `ProhibitedIf`, `ProhibitedUnless`, `Prohibits`, `Exclude`, `ExcludeIf`, `ExcludeUnless`, `ExcludeWithout` |
+| Chinese localization | `SimpleChinese`, `SimpleChineseAlpha`, `SimpleChineseAlphaDash`, `SimpleChineseAlphaNum`, `IdCard`, `Mobile`, `MobileInternational` |
+
+```php
+#[PostMapping('user/{id}')]
+function update(
+    #[Required] #[Numeric] int $id,
+    #[RequiredIf(field: 'type', ruleValue: '2')] string $company,
+    #[In(ruleValue: 'a,b,c')] string $channel,
+) {
+    // todo
+}
+```
+
+> `#[Between]` follows Laravel's numeric `between` semantics; use `#[DigitsBetween]` to limit digit count. The method-level `#[Validation]` attribute mounts a custom validator class — see 4.3.
+
 ---
 
 ## 5. Dependency Injection
@@ -1203,6 +1321,53 @@ class UserController extends BaseController
 - **Laravel Octane**: supports RoadRunner / Swoole / FrankenPHP. Start with `php artisan octane:start`; the `data` directory must be writable. Annotation and route caches are loaded when workers boot.
 - **Config caching**: after `php artisan config:cache`, the `#[Env]` attribute falls back to the corresponding `config` value when `env()` returns null (e.g. `APP_ENV` → `config('app.env')`), so make sure the value is declared in `config/*.php`.
 - **Force rebuild**: if annotation changes do not take effect, run `php artisan annotation:route` to regenerate, and clear the `data/routes` directory if needed.
+- **Cache maintenance**: `php artisan annotation:clear` removes the generated `routes / proxies / inject / nodes` directories (`--dry-run` lists them); `php artisan annotation:verify` rebuilds into a temporary directory and fails when the on-disk cache is stale, which makes it suitable for CI.
+- **Cache freshness**: route caches are validated by `mtime + md5_file`, and resource routes validate their controller too, so same-second edits no longer keep a stale cache.
+- **Parameter validation semantics**: `#[Between(ruleValue:'1,2')]` uses Laravel's numeric `between` semantics; use `#[DigitsBetween]` to limit digit count.
+- **Group order**: a method-level `#[Group]` prefix is prepended before class-level prefixes (e.g. `method-scope/basic/...`), which may differ from the order used in route names.
+
+### 6.1 Runtime compatibility matrix
+
+The `Singleton` store and the Redis client are chosen from runtime capabilities automatically — no manual switch:
+
+| Runtime | Singleton store | Redis client | Reuse strategy |
+| --- | --- | --- | --- |
+| PHP-FPM | `StaticStore` (in-process, discarded with the request process) | phpredis | New connection per request, identical to previous behaviour |
+| Octane + RoadRunner | `StaticStore` (lives in the worker process) | phpredis | One reused connection per worker |
+| Octane + FrankenPHP | `StaticStore` (lives in the worker thread) | phpredis (not shared across threads) | `ping()` health check before reuse, reconnect when dropped; connect/read/write timeouts set |
+| Octane + Swoole (default `enable_coroutine=false`) | `StaticStore` | phpredis | One request at a time per worker, equivalent to the RoadRunner model |
+| Octane + Swoole (coroutines enabled) | `CoroutineStore` (isolated per coroutine id) | Swoole < 6 uses `Swoole\Coroutine\Redis`; Swoole ≥ 6 uses a phpredis connection exclusively borrowed inside the coroutine | Exclusive checkout plus a return pool; connections return automatically when the coroutine ends |
+
+Detection logic (`Utils\Runtime`):
+
+- `Runtime::inSwooleCoroutine()`: `extension_loaded('swoole')` and `Swoole\Coroutine::getCid() > 0`. Only then are the coroutine store and coroutine Redis client enabled; every other runtime keeps phpredis, so FPM / RoadRunner behaviour is unchanged.
+- `Runtime::isFrankenPHP()`: `PHP_SAPI === 'frankenphp'` or `octane.server === 'frankenphp'`.
+- Swoole 6 removed `Swoole\Coroutine\Redis`; the pool falls back to a phpredis connection borrowed exclusively inside the coroutine. Because no connection is held by two coroutines at once, data cannot interleave even without socket hooking — blocking calls simply occupy the worker.
+- Without the `swoole` extension none of these branches run; `RedisClient::getRaw()` returns a native `\Redis`. In coroutine mode it returns `null`, so use `RedisClient::singleton()->getInstance()` instead — it returns a `RedisConnection` (`set/get/del/eval/ping/close`).
+
+Redis options (`redis.master` in `config/annotation.php`):
+
+| Option | Default | Notes |
+| --- | --- | --- |
+| `timeout` | `5` | Connect timeout (seconds); the coroutine client reuses it |
+| `read_timeout` / `write_timeout` | Same as `timeout` | phpredis read/write timeouts, preventing a dead socket from hanging a worker |
+| `persistent` | `false` | Enables `pconnect` to reuse connections across long-lived FrankenPHP threads |
+| `pool_size` | `32` | Coroutine Redis pool size (Swoole coroutine mode only) |
+
+> Coroutine mode caveat: `Singleton` buckets data by coroutine id and cleans up when the request (coroutine) ends. Do not pass stored object references between coroutines; `Singleton::clear()` only clears the current coroutine.
+
+### 6.2 Command cheat sheet
+
+| Command | Purpose | When to run |
+|---|---|---|
+| `php artisan annotation:config` | Publish `config/annotation.php` | First install |
+| `php artisan annotation:route` | Scan controllers and generate route caches | After annotation changes, before release |
+| `php artisan annotation:node` | Generate menu/permission nodes into the configured driver | After node changes |
+| `php artisan annotation:node_store` | Create the node table | First use of node features |
+| `php artisan annotation:clear [--dry-run]` | Remove `routes / proxies / inject / nodes` output | Cache troubleshooting, branch switching |
+| `php artisan annotation:verify [--limit=20]` | Rebuild in a temp directory and diff against the cache; non-zero exit when stale | CI, release pipelines |
+
+Suggested release order: `annotation:route` → `route:cache` → restart FPM/Octane workers. Put `annotation:verify` in the build stage and fail the pipeline when it exits non-zero.
 
 ---
 
@@ -1214,3 +1379,76 @@ class UserController extends BaseController
 ## 8. Important Notice
 
 > **Please comply with applicable laws and regulations when using this package. Do not use it in illegal applications. The author assumes no responsibility for any consequences or legal liability arising from such use.**
+
+---
+
+## 9. FAQ
+
+**Q1: I changed annotations but the route still behaves the old way.**
+Check in order: did you run `annotation:route`; is `route:cache` enabled (run `route:cache` again); did you restart Octane workers; finally run `annotation:verify` to confirm the cache is current.
+
+**Q2: The log shows `Invalid route action: [App\Http\Controllers\xxx]`.**
+Older versions used a bare method name as the action, so a method sharing its name with a global class (e.g. `redis`) was treated as invokable by Laravel. Since v2.0.7 it emits an explicit `Class@method` (release status in 10.1); run `annotation:route` once after upgrading.
+
+**Q3: Can I use it without the Redis extension?**
+Yes. Routing, injection, validation and menu annotations do not need Redis; only `#[SyncLock]`, `#[SyncLockByToken]` and direct `RedisClient` usage require `ext-redis` (now a `suggest`). A clear exception is thrown instead of a missing-class error.
+
+**Q4: Why doesn't `Singleton` keep data across requests under Octane?**
+`Singleton` is worker-scoped storage, not global storage. RoadRunner/FPM reuse one copy per worker; Swoole with coroutines isolates data per coroutine id and releases it when the coroutine ends. Use `Context` for request-scoped state.
+
+**Q5: Why doesn't `#[Between(ruleValue: '1,2')]` limit the length to 1–2 characters?**
+It follows Laravel's numeric `between` semantics. Use `#[DigitsBetween]` for digit count, e.g. `#[DigitsBetween(ruleValue: '1,2')]`.
+
+**Q6: The path generated by `#[Group]` is not in the order I expected.**
+A method-level `#[Group]` prefix is prepended before class-level prefixes (e.g. `method-scope/basic/...`). Declare prefixes in one place when order must be fixed.
+
+**Q7: Changes to a resource controller do not take effect.**
+Since v2.0.7 resource route caches also validate `mtime + md5_file` (release status in 10.1); on older versions run `annotation:route` manually, or clear the cache once after upgrading.
+
+**Q8: The cache directory reports permission errors.**
+`annotation_path` (default `data`) must be writable by both the web user and the CLI user; in containers keep the UID aligned, otherwise CLI-generated files can be unreadable by FPM (or vice versa).
+
+**Q9: Should `auto_create_case` be enabled in production?**
+Not recommended. Disable auto creation in production and run `annotation:route` explicitly during release, paired with `annotation:verify`; auto creation is for development only.
+
+**Q10: What should I watch out for when upgrading from v1?**
+v2 requires PHP ≥ 8.2 and Laravel ≥ 12, uses the `Crastlin\LaravelAnnotation` namespace, and replaced docblock annotations with native attributes. See the next section for migration steps.
+
+---
+
+## 10. Versions and Upgrades
+
+### 10.1 Version requirements
+
+| Version | PHP | Laravel | Notes |
+|---|---|---|---|
+| v2.0.7+ (unreleased) | ≥ 8.2 | ≥ 12.0 | Dual route-cache validation, `Fallback`/`name` fixes, `annotation:clear`/`verify`, optional `ext-redis` |
+| v2.0.6 | ≥ 8.2 | `^v12.77.0` | Octane/FrankenPHP support, Context facade |
+| v1.x | 7.x | 5.8 | Docblock annotations, no longer maintained |
+
+> Note: the latest Packagist release is still `v2.0.6beta`; `v2.0.7` is the next release containing the fixes below. Until it ships, rely on the actual behaviour of the repository source.
+
+### 10.2 Changes in v2.0.7 (from v2.0.6)
+
+- Fixed: `#[Fallback]` was not applied; the `name:` parameter was ignored; same-second controller edits kept a stale cache; resource route caches never expired; proxy files were written non-atomically.
+- Improved: `annotation:clear`, `annotation:verify`; route caches now carry a `hash`; resource route caches became a metadata mapping.
+- Dependencies: `laravel/framework` relaxed to `^12.0`; `ext-redis` moved to `suggest`.
+- Compatibility: old caches (no `hash`, `resources` as a plain list) still load and are upgraded automatically on the first `annotation:route`.
+
+**Upgrade steps:**
+
+```shell
+composer update crastlin/laravel-annotation_v2 -W
+php artisan annotation:clear
+php artisan annotation:route
+php artisan annotation:verify
+php artisan optimize:clear   # if route/config caching is enabled
+```
+
+### 10.3 Migrating from v1 to v2
+
+1. Move to PHP 8.2+ and Laravel 12+, and rewrite annotations as native attributes.
+2. Switch the namespace to `Crastlin\LaravelAnnotation` and replace attribute class names per sections 2, 4 and 5.
+3. Republish the config with `php artisan annotation:config`, then adjust `annotation_path`, `route.namespace`, `node` and `redis` as needed.
+4. Regenerate every cache: `annotation:route`, `annotation:node`, then run `annotation:verify` once.
+5. Old docblock annotations are not migrated automatically; convert controllers one by one and verify the route list on a branch before merging.

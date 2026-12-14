@@ -539,7 +539,12 @@ class InjectionAnnotation
                                 ];
                                 if (!is_dir($path . $ds . 'maps'))
                                     mkdir($path . $ds . 'maps', 0755, true);
-                                file_put_contents($proxyMapFile, "<?php\r\nreturn " . var_export($implementCache, true) . ';');
+                                // Atomic write so a partial map is never required.
+                                $tmpMapFile = "{$proxyMapFile}.tmp." . getmypid();
+                                if (false !== @file_put_contents($tmpMapFile, "<?php\r\nreturn " . var_export($implementCache, true) . ';'))
+                                    @rename($tmpMapFile, $proxyMapFile);
+                                else
+                                    @unlink($tmpMapFile);
                                 $locker->unlock();
                             }
                         } catch (\Throwable $exception) {
@@ -658,7 +663,14 @@ function __call(string {$method}, array {$arguments})
 };
 php;
 
-        file_put_contents($proxyFile, $proxyFileContent);
+        // Write atomically: a crash or a concurrent worker must never leave a
+        // half-written proxy behind, because the next require would fatal.
+        $tmpProxyFile = "{$proxyFile}.tmp." . getmypid();
+        if (false === @file_put_contents($tmpProxyFile, $proxyFileContent) || !@rename($tmpProxyFile, $proxyFile)) {
+            @unlink($tmpProxyFile);
+            $locker->unlock();
+            throw new \RuntimeException("Unable to write injection proxy file: {$proxyFile}");
+        }
         $object = require $proxyFile;
         $locker->unlock();
         return $object;

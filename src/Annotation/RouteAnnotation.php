@@ -5,6 +5,7 @@ namespace Crastlin\LaravelAnnotation\Annotation;
 
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Route;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\Domain;
+use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\Fallback;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\Group;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\Middleware;
 use Crastlin\LaravelAnnotation\Annotation\Attributes\Route\Prefix;
@@ -40,7 +41,22 @@ class RouteAnnotation extends Annotation
             $cache = is_file($cacheFile) ? require $cacheFile : [];
             $resources = $cache['resources'] ?? [];
         }
-        if (!empty($resources) && in_array($path, $resources))
+        if (!empty($resources) && isset($resources[$path])) {
+            $resource = $resources[$path];
+            // Legacy caches stored a plain list of paths; keep trusting those.
+            if (!is_array($resource))
+                return true;
+            $resourceClass = $resource['class'] ?? '';
+            if ($resourceClass !== '' && class_exists($resourceClass)) {
+                $file = (new \ReflectionClass($resourceClass))->getFileName();
+                if (($resource['mtime'] ?? null) == filemtime($file)
+                    && (empty($resource['hash']) || $resource['hash'] === md5_file($file)))
+                    return true;
+            }
+            return false;
+        }
+        // Legacy cache format: resources were stored as a plain list of paths.
+        if (!empty($resources) && in_array($path, $resources, true))
             return true;
 
         if (!empty($mapRecords) && array_key_exists($path, $mapRecords)) {
@@ -57,12 +73,16 @@ class RouteAnnotation extends Annotation
                 if (count($actionList) == 2) {
                     $controller = $actionList[0];
                     if (class_exists($controller) && method_exists($controller, $actionList[1])) {
-                        // check modify time
+                        // Check the modification time first (cheap stat), then the
+                        // content hash. The hash catches edits made within the same
+                        // second, which share an mtime and used to keep a stale cache.
                         if (!empty($map['mtime'])) {
                             $reflect = new \ReflectionClass($controller);
-                            $mtime = filemtime($reflect->getFileName());
-                            if ($map['mtime'] == $mtime)
-                                return true;
+                            $file = $reflect->getFileName();
+                            if ($map['mtime'] == filemtime($file)) {
+                                if (empty($map['hash']) || $map['hash'] === md5_file($file))
+                                    return true;
+                            }
                         }
                     }
                 }
@@ -167,6 +187,9 @@ class RouteAnnotation extends Annotation
             $classStrList = explode('\\', $class);
             $routeAnnotation = array_pop($classStrList);
             if ($class == Route::class || (join('\\', $classStrList) == __NAMESPACE__ . '\\Attributes\\Route' && !str_contains($routeAnnotation, 'ResourceMapping'))) {
+                // Fallback is handled separately by analysis() and never maps to a path.
+                if ($class === Fallback::class)
+                    continue;
                 if (!$this->matchRouteGroup($attribute, $std)) {
                     if (!empty($std->path))
                         continue;
@@ -174,7 +197,9 @@ class RouteAnnotation extends Annotation
                     if (!empty($annotation->methods))
                         $std->methods = $annotation->methods;
                     $std->path = !empty($annotation->path) ? $annotation->path : "{$map->ct}/{$std->action}";
-                    $std->name = !empty($annotation->name) ? $annotation->name : "{$module}.{$map->ct}.{$std->action}";
+                    // Keep an explicit name only; the generator derives a default
+                    // from the resolved path so prefix/module stay consistent.
+                    $std->name = !empty($annotation->name) ? $annotation->name : '';
                     if (!empty($annotation->method))
                         $std->method = $annotation->method;
                     if (!empty($annotation->where))
@@ -205,11 +230,13 @@ class RouteAnnotation extends Annotation
         $map->module = $module;
         [$map->controller, $map->ct] = $this->getController();
         $map->mtime = filemtime($this->reflectClass->getFileName());
+        $map->hash = md5_file($this->reflectClass->getFileName());
         $map->domain = $moduleGroup['domain'] ?? '';
         $map->prefix = $moduleGroup['prefix'] ?? '';
         $map->middleware = $moduleGroup['middleware'] ?? [];
         $map->classic = 'general';
         $map->routeList = [];
+        $map->fallback = null;
 
         // match single action route
         $single = new stdClass();
@@ -230,6 +257,7 @@ class RouteAnnotation extends Annotation
         $resource->ct = $map->ct;
         $resource->classic = 'resource';
         $resource->mtime = $map->mtime;
+        $resource->hash = $map->hash;
         // Get class annotations for the current class
         foreach ($classAttributes as $classAttribute) {
             if ($this->matchResourceRoute($classAttribute, $resource))
@@ -248,6 +276,17 @@ class RouteAnnotation extends Annotation
 
         // Get class annotations for the current class
         foreach ($this->reflectClass->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+            // A fallback action is registered once per module and never mapped to a path.
+            if ($fallbackAttributes = $method->getAttributes(Fallback::class)) {
+                if (empty($map->fallback)) {
+                    $fallback = $fallbackAttributes[0]->newInstance();
+                    $map->fallback = [
+                        'action' => "{$this->reflectClass->getName()}@{$method->getName()}",
+                        'name' => $fallback->name ?? '',
+                    ];
+                }
+                continue;
+            }
             $attributes = $method->getAttributes();
             $std = new \stdClass();
             $std->action = $method->getName();
@@ -356,7 +395,13 @@ class RouteAnnotation extends Annotation
             if (empty($group->path))
                 continue;
             $routeContent .= "// ResourceMapping routing generation for controller {$class}\r\nRoute::";
-            $resources[] = $group->path;
+            // Store freshness metadata so a changed resource controller also
+            // triggers a rebuild instead of being trusted forever.
+            $resources[$group->path] = [
+                'class' => $class,
+                'mtime' => $group->mtime,
+                'hash' => $group->hash ?? null,
+            ];
             if (!empty($group->domain)) {
                 $routeContent .= "domain('{$group->domain}')\r\n->";
             }
@@ -398,6 +443,7 @@ class RouteAnnotation extends Annotation
             $mapSet[$group->path]['0-0'] = [
                 'name' => $class,
                 'mtime' => $group->mtime,
+                'hash' => $group->hash ?? null,
                 'vars' => [],
             ];
         }
@@ -419,11 +465,21 @@ class RouteAnnotation extends Annotation
     {
         $path = '';
         $routeContent = '';
+        $fallbackContent = '';
         foreach ($saveCache as $class => $result) {
             list($group, $path) = [
                 $result['data'] ?? new \stdClass(),
                 $result['path'] ?? base_path('data/routes/'),
             ];
+            // A fallback action is registered once per module and outside every
+            // controller group, so it also matches paths owned by no controller.
+            if (!empty($group->fallback) && $fallbackContent === '') {
+                $fallbackName = !empty($group->fallback['name'])
+                    ? '->name(' . var_export($group->fallback['name'], true) . ')'
+                    : '';
+                $fallbackContent = "// Fallback route of module {$module}\r\nRoute::fallback("
+                    . var_export($group->fallback['action'], true) . "){$fallbackName};\r\n";
+            }
             if (empty($group->routeList))
                 continue;
             $routeContent .= "// Routing generation of controller {$class}\r\nRoute::";
@@ -456,7 +512,7 @@ class RouteAnnotation extends Annotation
         }
         if (!is_dir("{$path}{$module}"))
             mkdir("{$path}{$module}", 0755, true);
-        file_put_contents("{$path}{$module}/route.php", "{$commonRouteContent}\r\n{$routeContent}");
+        file_put_contents("{$path}{$module}/route.php", "{$commonRouteContent}\r\n{$routeContent}{$fallbackContent}");
     }
 
     protected static function generateSubRoute(array &$mapSet, stdClass $route, stdClass $group, string $class, bool $hasDomain, string $prefix, string $module, array &$interceptors): string
@@ -481,6 +537,7 @@ class RouteAnnotation extends Annotation
         $mapSet[$basePath]["{$minCount}-{$maxCount}"] = [
             'name' => "{$class}@{$route->action}",
             'mtime' => $group->mtime,
+            'hash' => $group->hash ?? null,
             'vars' => $vars,
         ];
         if (!empty($route->locker) || !empty($route->methodValidation) || !empty($route->parameterValidation)) {
@@ -501,9 +558,15 @@ class RouteAnnotation extends Annotation
         }
         $action = $group->classic == 'single' ? "{$class}::class" : var_export("{$class}@{$route->action}", true);
         $subRouteContent .= "'{$route->path}', {$action})";
-        $name = str_replace('/', '.', $basePath);
-        $name = $prefix ? $name : "{$module}.{$name}";
-        $subRouteContent .= "->name('{$name}')";
+        // An explicit #[XxxMapping(name: ...)] wins; otherwise derive the name
+        // from the resolved path so module/prefix stay consistent.
+        if (!empty($route->name)) {
+            $name = $route->name;
+        } else {
+            $name = str_replace('/', '.', $basePath);
+            $name = $prefix ? $name : "{$module}.{$name}";
+        }
+        $subRouteContent .= '->name(' . var_export($name, true) . ')';
         $pattern = !empty($route->pattern) && $route->pattern instanceof Constraint ? $route->pattern : Constraint::MATCH;
         if ($pattern) {
             switch ($pattern) {
