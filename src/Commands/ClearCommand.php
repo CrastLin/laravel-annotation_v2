@@ -70,6 +70,11 @@ class ClearCommand extends Command
             ? "Dry run finished: {$removed} cache director" . ($removed === 1 ? 'y' : 'ies') . ' would be removed.'
             : "Annotation cache cleared: {$removed} director" . ($removed === 1 ? 'y' : 'ies') . ' removed.');
 
+        // 同时清理 Laravel 编译路由缓存，避免 clear+route 后仍 serve 旧路由（原 M11）。
+        if (!$dryRun) {
+            $this->call('route:clear');
+        }
+
         return self::SUCCESS;
     }
 }

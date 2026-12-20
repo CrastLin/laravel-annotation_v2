@@ -41,16 +41,40 @@ final class CoroutineRedisPool
     {
         $key = $this->key();
         if (!empty(self::$idle[$key])) {
-            return array_pop(self::$idle[$key]);
+            $redis = array_pop(self::$idle[$key]);
+            // 借出前健康探测：服务端已关闭的空闲连接不可直接交给协程（原 M6）。
+            if (!$this->healthy($redis)) {
+                try { $redis->close(); } catch (\Throwable) {}
+                self::$created[$key] = max(0, $this->created($key) - 1);
+                return $this->createConnectionTracked($key);
+            }
+            return $redis;
         }
         if (($this->created($key)) >= $this->maxConnections) {
-            // Pool exhausted: hand out a transient connection. It is never
-            // shared with another coroutine and is either pooled (if room has
-            // appeared) or closed when released.
-            return $this->createConnection();
+            // Pool exhausted: transient connection, not shared. Counted so
+            // stats()/maxConnections stay accurate (原 M6).
+            return $this->createConnectionTracked($key);
         }
+        return $this->createConnectionTracked($key);
+    }
+
+    /** 创建一个连接并计入 created 计数。 */
+    private function createConnectionTracked(string $key): object
+    {
         self::$created[$key] = $this->created($key) + 1;
         return $this->createConnection();
+    }
+
+    /** 连接健康探测：尽力 ping，不支持 ping 的客户端视为健康。 */
+    private function healthy(object $redis): bool
+    {
+        if (!method_exists($redis, 'ping'))
+            return true;
+        try {
+            return (bool)$redis->ping();
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     public function put(object $redis): void

@@ -80,10 +80,10 @@
 ### 1.2 Install the package
 
 ```shell
-composer require crastlin/laravel-annotation_v2:v2.0.6beta
+composer require crastlin/laravel-annotation_v2:v2.0.7beta
 ```
 
-> Tip: you can also declare it in `composer.json`'s `require` section: `"crastlin/laravel-annotation_v2": "v2.0.6beta"`.
+> Tip: you can also declare it in `composer.json`'s `require` section: `"crastlin/laravel-annotation_v2": "v2.0.7beta"`.
 
 ### 1.3 Register the service provider
 
@@ -374,6 +374,8 @@ class IndexController extends \Illuminate\Routing\Controller implements Resource
 }
 ```
 
+> Resource routes also inherit class-level `#[Group]` / `#[Prefix]` / `#[Domain]` / `#[Middleware]` settings (`prefix`, `domain`, `middleware`) as of v2.0.7. Unlike Laravel's native `RouteRegistrar::resource()`, the class-level `prefix` here is **concatenated into the resource URI** (e.g. `#[Group("api")]` + `#[ResourceMapping("product")]` generates `Route::resource('api/product', ...)`); `domain` / `middleware` are attached as chained calls.
+
 ### 2.5 Generating routes
 
 The auto-generation switch can be changed in `config/annotation.php` (`route` → `auto_create_case`); it is enabled in development by default. You can also generate routes manually:
@@ -398,7 +400,7 @@ class UserController
         // route('user.profile')
     }
 
-    // Module-level fallback: emits Route::fallback(...) outside all controller groups
+    // Fallback: emits Route::fallback(...) outside all controller groups
     #[Fallback(name: 'fallback')]
     function notFound()
     {
@@ -407,7 +409,7 @@ class UserController
 }
 ```
 
-> Tip: only the first `Fallback` of each module is used; other route attributes on the same method are ignored; single-route and resource controllers do not take part in fallback collection.
+> Tip (fixed in v2.0.7): `Fallback` is now **globally unique** — only the first `Route::fallback()` across all modules is registered, written to `data/routes/GlobalFallback/route.php`; when multiple fallbacks exist, a duplicate `name` is reported via `error_log`. Other route attributes on the same method are ignored; single-route and resource controllers do not take part in fallback collection.
 
 ### 2.7 Route annotation cheat sheet
 
@@ -454,12 +456,12 @@ class UserController
 
 | Attribute / parameter | Notes |
 |---|---|
-| `#[Fallback]` / `#[Fallback(name: 'fallback')]` | Module-level fallback emitting `Route::fallback()` |
+| `#[Fallback]` / `#[Fallback(name: 'fallback')]` | Globally unique fallback emitting `Route::fallback()` into `GlobalFallback/route.php` |
 | `name:` parameter | Explicit route name; derived from the final path when omitted |
 
 > Conventions and limits:
 > - When `path` is omitted it is built from `controller directory / method name`; when `name` is omitted it is built from the final path (module and prefix included).
-> - Only the first `#[Fallback]` per module is used; other route attributes on that method are ignored; single/resource controllers are skipped.
+> - `#[Fallback]` is globally unique — only the first one wins and is written to `GlobalFallback/route.php`; duplicate `name` triggers a warning; other route attributes on that method are ignored; single/resource controllers are skipped.
 > - A method-level `#[Group]` prefix is prepended before class-level prefixes; keep that in mind when reading names and paths (see section 6).
 
 ---
@@ -1321,8 +1323,9 @@ class UserController extends BaseController
 - **Laravel Octane**: supports RoadRunner / Swoole / FrankenPHP. Start with `php artisan octane:start`; the `data` directory must be writable. Annotation and route caches are loaded when workers boot.
 - **Config caching**: after `php artisan config:cache`, the `#[Env]` attribute falls back to the corresponding `config` value when `env()` returns null (e.g. `APP_ENV` → `config('app.env')`), so make sure the value is declared in `config/*.php`.
 - **Force rebuild**: if annotation changes do not take effect, run `php artisan annotation:route` to regenerate, and clear the `data/routes` directory if needed.
-- **Cache maintenance**: `php artisan annotation:clear` removes the generated `routes / proxies / inject / nodes` directories (`--dry-run` lists them); `php artisan annotation:verify` rebuilds into a temporary directory and fails when the on-disk cache is stale, which makes it suitable for CI.
+- **Cache maintenance**: `php artisan annotation:clear` removes the generated `routes / proxies / inject / nodes` directories (`--dry-run` lists them) and, since v2.0.7, also calls `route:clear` to clear Laravel's compiled route cache, avoiding stale routes after a "clear + route" cycle; `php artisan annotation:verify` rebuilds into a temporary directory and fails when the on-disk cache is stale, which makes it suitable for CI.
 - **Cache freshness**: route caches are validated by `mtime + md5_file`, and resource routes validate their controller too, so same-second edits no longer keep a stale cache.
+- **Injection type conversion**: with `inject.auto_conversion_type` enabled in `config/annotation.php`, mismatched values are converted automatically; since v2.0.7 the `gettype()` result is normalized (`integer`→`int`, `double`→`float`, `boolean`→`bool`, `NULL`→`null`) before comparison, so `int` / `float` / `bool` values are no longer zeroed out incorrectly.
 - **Parameter validation semantics**: `#[Between(ruleValue:'1,2')]` uses Laravel's numeric `between` semantics; use `#[DigitsBetween]` to limit digit count.
 - **Group order**: a method-level `#[Group]` prefix is prepended before class-level prefixes (e.g. `method-scope/basic/...`), which may differ from the order used in route names.
 
@@ -1340,10 +1343,10 @@ The `Singleton` store and the Redis client are chosen from runtime capabilities 
 
 Detection logic (`Utils\Runtime`):
 
-- `Runtime::inSwooleCoroutine()`: `extension_loaded('swoole')` and `Swoole\Coroutine::getCid() > 0`. Only then are the coroutine store and coroutine Redis client enabled; every other runtime keeps phpredis, so FPM / RoadRunner behaviour is unchanged.
+- `Runtime::inSwooleCoroutine()`: the `swoole` or `openswoole` extension is loaded (OpenSwoole supported since v2.0.7) and `Swoole\Coroutine::getCid() > 0`. Only then are the coroutine store and coroutine Redis client enabled; every other runtime keeps phpredis, so FPM / RoadRunner behaviour is unchanged.
 - `Runtime::isFrankenPHP()`: `PHP_SAPI === 'frankenphp'` or `octane.server === 'frankenphp'`.
 - Swoole 6 removed `Swoole\Coroutine\Redis`; the pool falls back to a phpredis connection borrowed exclusively inside the coroutine. Because no connection is held by two coroutines at once, data cannot interleave even without socket hooking — blocking calls simply occupy the worker.
-- Without the `swoole` extension none of these branches run; `RedisClient::getRaw()` returns a native `\Redis`. In coroutine mode it returns `null`, so use `RedisClient::singleton()->getInstance()` instead — it returns a `RedisConnection` (`set/get/del/eval/ping/close`).
+- Without the `swoole` / `openswoole` extension none of these branches run; `RedisClient::getRaw()` returns a native `\Redis`. In coroutine mode it returns `null`, so use `RedisClient::singleton()->getInstance()` instead — it returns a `RedisConnection` (`set/get/del/eval/ping/close`). Since v2.0.7 `PhpRedisConnection::__call()` transparently forwards unimplemented methods to the underlying phpredis client, so code calling legacy `\Redis` methods such as `hSet` / `zAdd` / `expire` directly keeps working after upgrade (BC compatibility).
 
 Redis options (`redis.master` in `config/annotation.php`):
 
@@ -1388,7 +1391,7 @@ Suggested release order: `annotation:route` → `route:cache` → restart FPM/Oc
 Check in order: did you run `annotation:route`; is `route:cache` enabled (run `route:cache` again); did you restart Octane workers; finally run `annotation:verify` to confirm the cache is current.
 
 **Q2: The log shows `Invalid route action: [App\Http\Controllers\xxx]`.**
-Older versions used a bare method name as the action, so a method sharing its name with a global class (e.g. `redis`) was treated as invokable by Laravel. Since v2.0.7 it emits an explicit `Class@method` (release status in 10.1); run `annotation:route` once after upgrading.
+Older versions used a bare method name as the action, so a method sharing its name with a global class (e.g. `redis`) was treated as invokable by Laravel. Since v2.0.7beta it emits an explicit `Class@method`; run `annotation:route` once after upgrading.
 
 **Q3: Can I use it without the Redis extension?**
 Yes. Routing, injection, validation and menu annotations do not need Redis; only `#[SyncLock]`, `#[SyncLockByToken]` and direct `RedisClient` usage require `ext-redis` (now a `suggest`). A clear exception is thrown instead of a missing-class error.
@@ -1403,7 +1406,7 @@ It follows Laravel's numeric `between` semantics. Use `#[DigitsBetween]` for dig
 A method-level `#[Group]` prefix is prepended before class-level prefixes (e.g. `method-scope/basic/...`). Declare prefixes in one place when order must be fixed.
 
 **Q7: Changes to a resource controller do not take effect.**
-Since v2.0.7 resource route caches also validate `mtime + md5_file` (release status in 10.1); on older versions run `annotation:route` manually, or clear the cache once after upgrading.
+Since v2.0.7beta resource route caches also validate `mtime + md5_file`; on older versions run `annotation:route` manually, or clear the cache once after upgrading. Also note that a class-level `#[Group]` prefix is now concatenated into the resource URI (see 2.4).
 
 **Q8: The cache directory reports permission errors.**
 `annotation_path` (default `data`) must be writable by both the web user and the CLI user; in containers keep the UID aligned, otherwise CLI-generated files can be unreadable by FPM (or vice versa).
@@ -1422,18 +1425,22 @@ v2 requires PHP ≥ 8.2 and Laravel ≥ 12, uses the `Crastlin\LaravelAnnotation
 
 | Version | PHP | Laravel | Notes |
 |---|---|---|---|
-| v2.0.7+ (unreleased) | ≥ 8.2 | ≥ 12.0 | Dual route-cache validation, `Fallback`/`name` fixes, `annotation:clear`/`verify`, optional `ext-redis` |
+| v2.0.7beta (current) | ≥ 8.2 | ≥ 12.0 | Dual route-cache validation, globally unique `Fallback`, resource routes inherit class groups, `annotation:clear`/`verify`, lock-leak and type-conversion fixes, OpenSwoole support |
 | v2.0.6 | ≥ 8.2 | `^v12.77.0` | Octane/FrankenPHP support, Context facade |
 | v1.x | 7.x | 5.8 | Docblock annotations, no longer maintained |
 
-> Note: the latest Packagist release is still `v2.0.6beta`; `v2.0.7` is the next release containing the fixes below. Until it ships, rely on the actual behaviour of the repository source.
+> Note: the current repository tag and the Packagist `v2.0.7beta` source are identical (commit `dc0c13e`). All changes below are implemented in v2.0.7beta and verified under both FPM and Octane runtimes.
 
-### 10.2 Changes in v2.0.7 (from v2.0.6)
+### 10.2 Changes in v2.0.7beta (from v2.0.6)
 
-- Fixed: `#[Fallback]` was not applied; the `name:` parameter was ignored; same-second controller edits kept a stale cache; resource route caches never expired; proxy files were written non-atomically.
-- Improved: `annotation:clear`, `annotation:verify`; route caches now carry a `hash`; resource route caches became a metadata mapping.
-- Dependencies: `laravel/framework` relaxed to `^12.0`; `ext-redis` moved to `suggest`.
+- Interceptor/lock: a validation exception leaked the distributed lock (H2); validation and callback now share one `try/finally`, so the lock is always released on the error path.
+- Routing: `#[Fallback]` was not applied and conflicted across modules — now globally unique and written to `GlobalFallback/route.php`; the `name:` parameter was ignored; resource routes now inherit class-level `#[Group]` prefix/domain/middleware; same-second controller edits kept a stale cache and resource route caches never expired.
+- Commands: `annotation:clear` now also clears Laravel's compiled route cache; `annotation:verify` added for CI cache-freshness checks.
+- Injection: with `auto_conversion_type` enabled, `gettype()` is normalized before comparison, so `int` / `float` / `bool` values are no longer zeroed out.
+- Redis/runtime: OpenSwoole support; `getInstance()` forwards legacy `\Redis` methods (BC); cache keys include full credentials; connect/read/write timeouts and coroutine-pool health checks improved.
+- Dependencies: `laravel/framework` relaxed to `^12.0`; `ext-redis` moved to `suggest` (needed only by locks, node cache and `RedisClient`).
 - Compatibility: old caches (no `hash`, `resources` as a plain list) still load and are upgraded automatically on the first `annotation:route`.
+- Known limitations (deferred, not defects): without fallback metadata, a 404 for an unknown path still triggers a full rescan (M12 — deferred because global uniqueness makes behaviour deterministic and changing map metadata risks stale caches); `SyncLock` is not effective on the direct `__invoke` call path (M14 — a design-level refactor beyond the scope of a safety patch).
 
 **Upgrade steps:**
 

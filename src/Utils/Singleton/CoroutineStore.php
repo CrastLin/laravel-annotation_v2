@@ -43,7 +43,9 @@ final class CoroutineStore implements Store
             return;
         }
         self::$deferred[$cid] = true;
-        if (Runtime::isSwooleLoaded() && function_exists('Swoole\\Coroutine\\defer')) {
+        // 实际调用的是静态方法 \Swoole\Coroutine::defer()，守卫应与之对齐；
+        // function_exists('Swoole\Coroutine\defer') 只在部分构建中为真（原 C1 健壮性）。
+        if (Runtime::isSwooleLoaded() && method_exists(\Swoole\Coroutine::class, 'defer')) {
             \Swoole\Coroutine::defer(static function () use ($cid) {
                 self::releaseBucket($cid);
             });

@@ -37,6 +37,27 @@ class InjectionAnnotation
     protected int $setAttributeSerialNum = 0;
 
     /**
+     * 原子写文件：临时名用 uniqid，规避 ZTS 多线程共享 PID 的临时文件碰撞；
+     * 先写临时文件再 rename，避免读者 require 到半截缓存（原 H7/M9）。
+     */
+    protected function atomicWrite(string $file, string $data): bool
+    {
+        $dir = dirname($file);
+        if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir))
+            return false;
+        $tmp = $dir . '/' . uniqid('tmp_', true) . '.tmp';
+        if (file_put_contents($tmp, $data) === false) {
+            is_file($tmp) && @unlink($tmp);
+            return false;
+        }
+        if (!rename($tmp, $file)) {
+            @unlink($tmp);
+            return false;
+        }
+        return true;
+    }
+
+    /**
      * Normalize a reflected type for DI class resolution.
      * Named types use getName() so nullable class types do not keep a leading "?".
      * Union/intersection types are kept as-is via their string representation.
@@ -369,7 +390,8 @@ class InjectionAnnotation
                 $injectData['mtime'] = $mtime;
                 $locker = Sync::create("sync_inject_cache:{$class}");
                 if ($locker->lock()) {
-                    file_put_contents($file, "<?php\r\n/**\r\n  * @author crastlin@163.com\r\n  * @date 2024-06-12\r\n  * @remaek Bind data to dependency injection container using Injection::bind(name, value),\r\n  * @remark Implementing automatic dependency injection using annotation #[Inject] \r\n*/\r\nreturn " . var_export($injectData, true) . ";");
+                    // 原子写入，避免并发 worker 首次热更新时 require 到半截缓存（原 H7）。
+                    $this->atomicWrite($file, "<?php\r\n/**\r\n  * @author crastlin@163.com\r\n  * @date 2024-06-12\r\n  * @remaek Bind data to dependency injection container using Injection::bind(name, value),\r\n  * @remark Implementing automatic dependency injection using annotation #[Inject] \r\n*/\r\nreturn " . var_export($injectData, true) . ";");
                     $locker->unlock();
                 }
             } catch (\Throwable $exception) {
@@ -537,14 +559,8 @@ class InjectionAnnotation
                                     'implementClass' => $implementClass,
                                     'mtime' => filemtime($implementClassFile),
                                 ];
-                                if (!is_dir($path . $ds . 'maps'))
-                                    mkdir($path . $ds . 'maps', 0755, true);
-                                // Atomic write so a partial map is never required.
-                                $tmpMapFile = "{$proxyMapFile}.tmp." . getmypid();
-                                if (false !== @file_put_contents($tmpMapFile, "<?php\r\nreturn " . var_export($implementCache, true) . ';'))
-                                    @rename($tmpMapFile, $proxyMapFile);
-                                else
-                                    @unlink($tmpMapFile);
+                                // 用 uniqid 临时名原子写入，规避 ZTS 多线程共享 PID 碰撞（原 M9）。
+                                $this->atomicWrite($proxyMapFile, "<?php\r\nreturn " . var_export($implementCache, true) . ';');
                                 $locker->unlock();
                             }
                         } catch (\Throwable $exception) {
@@ -586,6 +602,8 @@ class InjectionAnnotation
             return $object;
         }
 
+        // 持锁期间的所有构建步骤纳入 try/finally，确保 require 等异常路径也能解锁（原 M8）。
+        try {
         if ($hasFile)
             @unlink($proxyFile);
 
@@ -663,17 +681,15 @@ function __call(string {$method}, array {$arguments})
 };
 php;
 
-        // Write atomically: a crash or a concurrent worker must never leave a
-        // half-written proxy behind, because the next require would fatal.
-        $tmpProxyFile = "{$proxyFile}.tmp." . getmypid();
-        if (false === @file_put_contents($tmpProxyFile, $proxyFileContent) || !@rename($tmpProxyFile, $proxyFile)) {
-            @unlink($tmpProxyFile);
-            $locker->unlock();
+        // 原子写入代理文件（uniqid 临时名），避免半截文件被 require（原 H7/M9）。
+        if (!$this->atomicWrite($proxyFile, $proxyFileContent)) {
             throw new \RuntimeException("Unable to write injection proxy file: {$proxyFile}");
         }
         $object = require $proxyFile;
-        $locker->unlock();
         return $object;
+        } finally {
+            $locker->unlock();
+        }
     }
 
 
@@ -821,7 +837,11 @@ php;
                 $propertyName = $property->target;
                 $value = $this->getInjectTypeofValue($class, $property);
                 $propertySetter = 'set' . ucfirst($propertyName);
+                // gettype() 返回 integer/double/boolean，而反射类型名是 int/float/bool；
+                // 统一归一化后再比较与转换，避免正确类型的值被错误清零（原 M2）。
                 $valueTypeOf = gettype($value);
+                $typeAlias = ['integer' => 'int', 'double' => 'float', 'boolean' => 'bool', 'NULL' => 'null'];
+                $valueTypeOf = $typeAlias[$valueTypeOf] ?? $valueTypeOf;
                 $conf = config('annotation.inject');
                 $needChangeType = !empty($conf['auto_conversion_type']);
 

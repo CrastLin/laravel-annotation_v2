@@ -29,7 +29,10 @@ final class Runtime
 
     public static function isSwooleLoaded(): bool
     {
-        return extension_loaded('swoole') && class_exists(\Swoole\Coroutine::class);
+        // 兼容 OpenSwoole（扩展名为 openswoole，但仍提供 Swoole\Coroutine 命名空间），
+        // 否则协程模式被误判为阻塞模式、隔离失效（原 H8）。
+        return (extension_loaded('swoole') || extension_loaded('openswoole'))
+            && class_exists(\Swoole\Coroutine::class);
     }
 
     public static function coroutineId(): int

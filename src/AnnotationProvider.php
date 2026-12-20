@@ -104,6 +104,14 @@ class AnnotationProvider extends ServiceProvider
         if (!$needBuild && $isValidRequestPath && !empty($matches[1]))
             $needBuild = !RouteAnnotation::exists($requestPath, $routeBasePath);
         if (!empty($config['route']['auto_create_case']) && $needBuild) {
+            // Octane 常驻 worker 下 boot 只在启动时执行一次，运行期新增/修改注解不会被发现（原 M10）。
+            if (method_exists(\Crastlin\LaravelAnnotation\Utils\Runtime::class, 'server')
+                && \Crastlin\LaravelAnnotation\Utils\Runtime::server() !== '') {
+                \Illuminate\Support\Facades\Log::warning(
+                    '[laravel-annotation] auto_create_case is enabled under Octane; route changes are only '
+                    . 'picked up on worker restart. Disable it in production and run annotation:verify in CI.'
+                );
+            }
             $locker = null;
             $locked = false;
             try {

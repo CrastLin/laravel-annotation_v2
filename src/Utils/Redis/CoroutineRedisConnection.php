@@ -43,7 +43,8 @@ final class CoroutineRedisConnection implements RedisConnection, Releasable
                 ? (bool)$this->redis->set($key, $value)
                 : (bool)$this->redis->set($key, $value, $options);
         }
-        $ttl = (int)($options['ex'] ?? (isset($options['px']) ? (int)$options['px'] / 1000 : 0));
+        // px 毫秒向上取整到秒，避免 (int) 截断使 1500ms 变成 1s、锁过早过期（原 L3）。
+        $ttl = (int)($options['ex'] ?? (isset($options['px']) ? (int)ceil((float)$options['px'] / 1000) : 0));
         // phpredis accepts flags both as list values (['nx','ex'=>10]) and as
         // keys (['nx' => true]); honour both so locking stays atomic.
         $nx = in_array('nx', $options, true) || !empty($options['nx']);

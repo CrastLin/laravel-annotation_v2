@@ -130,7 +130,7 @@ class InterceptorAnnotation extends Annotation
     }
 
 
-    function handle(string $action, ?array $datum = [], callable $callback = null, ?\stdClass &$interceptor = null, ?callable $inputDatum = null): TurnBack
+    function handle(string $action, ?array $datum = [], ?callable $callback = null, ?\stdClass &$interceptor = null, ?callable $inputDatum = null): TurnBack
     {
         $config = config('annotation');
         $interceptorConfig = $config['interceptor'] ?? [];
@@ -198,22 +198,22 @@ class InterceptorAnnotation extends Annotation
                     return $redis->eval($script, [$lockerKey, $lockToken], 1);
                 };
         }
-        // Execute the current method annotation validator
-        if (!empty($validateConfig['case']) &&
-            !empty($interceptor->methodValidation) &&
-            $errText = $this->runValidation($interceptor->methodValidation, $datum)
-        ) {
-            $releaseLocker && $releaseLocker();
-            return TurnBack::intoResult(ResponseCode::PARAMETER_ERROR, $errText);
-        }
-
-
+        // 将验证与回调统一纳入 try/finally，确保任一环节（含验证器抛异常）都能释放已持有的锁，
+        // 避免校验类缺失等异常导致锁在 TTL（默认 86400s）内无法释放（原 H2：校验在 try 之外）。
         try {
+            // Execute the current method annotation validator
+            if (!empty($validateConfig['case']) &&
+                !empty($interceptor->methodValidation) &&
+                $errText = $this->runValidation($interceptor->methodValidation, $datum)
+            ) {
+                return TurnBack::intoResult(ResponseCode::PARAMETER_ERROR, $errText);
+            }
+
             !is_null($callback) && $callback();
+            return TurnBack::intoResult(ResponseCode::SUCCESS, 'success');
         } finally {
             $releaseLocker && $releaseLocker();
         }
-        return TurnBack::intoResult(ResponseCode::SUCCESS, 'success');
     }
 
 

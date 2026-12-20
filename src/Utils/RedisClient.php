@@ -67,7 +67,9 @@ final class RedisClient implements Releasable
     {
         $options = !empty($options) ? $options : config('annotation.redis.master');
         $options['db'] = !is_null($select) ? $select : (!empty($options['db']) ? (int)$options['db'] : 0);
-        $rk = "redis_client_" . md5("{$options['host']}:{$options['port']}:{$options['db']}");
+        // 缓存 key 纳入完整连接选项（含 password/prefix/persistent/timeout），
+        // 避免同 host:port:db 但不同凭据/前缀的配置互相复用（原 M4）。
+        $rk = "redis_client_" . md5(serialize($options));
         $instance = Singleton::exists($rk) ? Singleton::get($rk) : null;
         if (!$instance) {
             $instance = new self($options);
@@ -82,6 +84,12 @@ final class RedisClient implements Releasable
     /** Recreate the underlying connection (e.g. after a stale FrankenPHP socket). */
     public function reconnect(): void
     {
+        // 先关闭旧 socket 再重建，避免长驻线程断线重连时泄漏连接（原 M3）。
+        try {
+            $this->connection->close();
+        } catch (\Throwable) {
+            // 连接已失效时 close 可能抛错，忽略
+        }
         $this->connection = $this->makeConnection();
     }
 

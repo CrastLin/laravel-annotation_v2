@@ -4,9 +4,14 @@ declare(strict_types=1);
 namespace Crastlin\LaravelAnnotation\Utils\Singleton;
 
 /**
- * Process-scoped static store. Correct for PHP-FPM, RoadRunner and
- * FrankenPHP (one request at a time per worker / thread) and for Swoole
- * running in its blocking, non-coroutine mode.
+ * Process-scoped static store.
+ *
+ * PHP-FPM resets class statics at the end of every request, so values here are
+ * effectively request-scoped there. In long-lived runtimes (RoadRunner,
+ * FrankenPHP, blocking Swoole) the worker process — and therefore these static
+ * values — persists across requests. This store is intended for runtime
+ * caches such as the RedisClient singleton; it is NOT request-isolated user
+ * state. Use the Context facade for per-request data
  */
 final class StaticStore implements Store
 {

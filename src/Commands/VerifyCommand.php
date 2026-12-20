@@ -34,7 +34,7 @@ class VerifyCommand extends Command
     public function handle(): int
     {
         $config = config('annotation');
-        $base = rtrim($config['annotation_path'] ?? 'data', '/');
+        $base = trim($config['annotation_path'] ?? 'data', '/');
         $realDir = base_path("{$base}/routes");
 
         if (!is_dir($realDir)) {

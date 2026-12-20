@@ -27,7 +27,8 @@ final class PhpRedisConnection implements RedisConnection
         $timeout = (float)($options['timeout'] ?? 5);
         $persistentId = 'persistent_id_' . md5(serialize($options));
         if (!empty($options['persistent'])) {
-            $redis->pconnect((string)$options['host'], (int)$options['port'], max($timeout, 2.5), $persistentId);
+            // 尊重用户配置的 timeout，不再强制抬升到 2.5s（原 L5）。
+            $redis->pconnect((string)$options['host'], (int)$options['port'], max($timeout, 0.001), $persistentId);
         } else {
             $redis->connect((string)$options['host'], (int)$options['port'], max($timeout, 0.001));
         }
@@ -90,5 +91,14 @@ final class PhpRedisConnection implements RedisConnection
     public function raw(): \Redis
     {
         return $this->redis;
+    }
+
+    /**
+     * BC 兼容（原 H3）：v2.0.6 及更早版本 getInstance() 返回 \Redis，下游直接调用
+     * hSet/zAdd/expire 等命令。此处把未知方法透明转发到底层 phpredis，避免升级后 fatal。
+     */
+    public function __call(string $name, array $arguments): mixed
+    {
+        return $this->redis->{$name}(...$arguments);
     }
 }

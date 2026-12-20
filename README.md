@@ -80,10 +80,10 @@
 ### 1.2 安装依赖包
 
 ```shell
-composer require crastlin/laravel-annotation_v2:v2.0.6beta
+composer require crastlin/laravel-annotation_v2:v2.0.7beta
 ```
 
-> Tips：也可以直接在 `composer.json` 的 `require` 中声明：`"crastlin/laravel-annotation_v2": "v2.0.6beta"`。
+> Tips：也可以直接在 `composer.json` 的 `require` 中声明：`"crastlin/laravel-annotation_v2": "v2.0.7beta"`。
 
 ### 1.3 注册服务提供者
 
@@ -380,6 +380,8 @@ class IndexController extends \Illuminate\Routing\Controller implements Resource
 }
 ```
 
+> 资源路由同样继承类级 `#[Group]` / `#[Prefix]` / `#[Domain]` / `#[Middleware]` 的 `prefix`、`domain`、`middleware` 配置（v2.0.7 修复）。与Laravel原生 `RouteRegistrar::resource()` 不同，这里的类级 `prefix` 会**直接拼进资源 URI**（例如 `#[Group("api")]` + `#[ResourceMapping("product")]` 生成 `Route::resource('api/product', ...)`），`domain` / `middleware` 以链式方式附加。
+
 ### 2.5 路由生成
 
 路由自动生成开关可在 `config/annotation.php` 中修改（`route` → `auto_create_case`），默认在开发环境自动生成。也可执行以下命令主动生成路由：
@@ -404,7 +406,7 @@ class UserController
         // route('user.profile')
     }
 
-    // 模块级兜底路由：生成 Route::fallback(...)，放在所有控制器分组之外
+    // 兜底路由：生成 Route::fallback(...)，放在所有控制器分组之外
     #[Fallback(name: 'fallback')]
     function notFound()
     {
@@ -413,7 +415,7 @@ class UserController
 }
 ```
 
-> Tips：`Fallback` 每个模块只取第一个；同一方法上若写了其它路由注解会被忽略；单路由（single）与资源（resource）控制器不参与 fallback 收集。
+> Tips（v2.0.7 修复）：`Fallback` 现在是**全局唯一**的——所有模块只注册第一条 `Route::fallback()`，统一写入 `data/routes/GlobalFallback/route.php`；存在多个兜底路由时，重复 `name` 会通过 `error_log` 告警。同一方法上若写了其它路由注解会被忽略；单路由（single）与资源（resource）控制器不参与 fallback 收集。
 
 ### 2.7 路由注解速查
 
@@ -460,12 +462,12 @@ class UserController
 
 | 注解/参数 | 说明 |
 |---|---|
-| `#[Fallback]` / `#[Fallback(name: 'fallback')]` | 模块级兜底路由，生成 `Route::fallback()` |
+| `#[Fallback]` / `#[Fallback(name: 'fallback')]` | 全局唯一兜底路由，生成 `Route::fallback()`，写入 `GlobalFallback/route.php` |
 | `name:` 参数 | 显式路由名；未传时按最终路径生成 |
 
 > 约定与限制：
 > - `path` 省略时按 `控制器目录/方法名` 生成；`name` 省略时按最终路径生成（含模块与前缀）。
-> - `#[Fallback]` 每个模块只取第一个；同一方法上的其它路由注解会被忽略；single/resource 控制器不参与收集。
+> - `#[Fallback]` 全局只取第一条，统一写入 `GlobalFallback/route.php`；重复 `name` 会告警；同一方法上的其它路由注解会被忽略；single/resource 控制器不参与收集。
 > - 方法级 `#[Group]` 的前缀排在类级前缀之前，命名与路径拼接时需留意（见第 6 节）。
 
 
@@ -1329,9 +1331,10 @@ class UserController extends BaseController
 - **Laravel Octane**：支持 RoadRunner / Swoole / FrankenPHP。建议使用 `php artisan octane:start` 启动，`data` 目录需可写，注解缓存与路由缓存会在 worker 启动时加载。
 - **配置缓存**：执行 `php artisan config:cache` 后，`#[Env]` 注解在无法从 `env()` 取到值时会自动回退读取对应 `config`（如 `APP_ENV` → `config('app.env')`），因此建议同时保证配置项已在 `config/*.php` 中声明。
 - **强制重建**：修改注解后若未自动生效，可执行 `php artisan annotation:route` 重新生成，必要时清理 `data/routes` 目录。
-- **缓存维护**：`php artisan annotation:clear` 清理 `routes / proxies / inject / nodes` 生成目录（`--dry-run` 仅列出）；`php artisan annotation:verify` 在临时目录重建并与现有缓存比对，过期时返回非 0，适合放进 CI 或发布流水线。
+- **缓存维护**：`php artisan annotation:clear` 清理 `routes / proxies / inject / nodes` 生成目录（`--dry-run` 仅列出），并在 v2.0.7 起同时调用 `route:clear` 清理 Laravel 编译路由缓存，避免「clear + route」后仍 serve 旧路由；`php artisan annotation:verify` 在临时目录重建并与现有缓存比对，过期时返回非 0，适合放进 CI 或发布流水线。
 - **缓存失效判定**：路由缓存以 `mtime + md5_file` 双条件校验，资源路由同样校验对应控制器，避免同一秒内修改导致缓存未更新。
 - **参数验证语义**：`#[Between(ruleValue:'1,2')]` 使用 Laravel `between` 的数值大小语义；若需限制位数请使用 `#[DigitsBetween]`。
+- **注入类型转换**：`config/annotation.php` 的 `inject.auto_conversion_type` 开启时，注入值会在类型不匹配时自动转换；v2.0.7 起 `gettype()` 结果先归一化（`integer`→`int`、`double`→`float`、`boolean`→`bool`、`NULL`→`null`）再与属性类型比较，避免 `int` / `float` / `bool` 值被错误清零。
 - **Group 顺序**：方法级 `#[Group]` 前缀排在类级前缀之前（如 `method-scope/basic/...`），与路由名中的顺序可能不同。
 
 ### 6.1 运行模式适配矩阵
@@ -1348,10 +1351,10 @@ class UserController extends BaseController
 
 判定逻辑（`Utils\Runtime`）：
 
-- `Runtime::inSwooleCoroutine()`：`extension_loaded('swoole')` 且 `Swoole\Coroutine::getCid() > 0`。只有该条件成立才启用协程存储与协程 Redis 客户端，其余场景保持 phpredis，确保 FPM / RoadRunner 零回归。
+- `Runtime::inSwooleCoroutine()`：检测到 `swoole` 或 `openswoole` 扩展（v2.0.7 起兼容 OpenSwoole）且 `Swoole\Coroutine::getCid() > 0`。只有该条件成立才启用协程存储与协程 Redis 客户端，其余场景保持 phpredis，确保 FPM / RoadRunner 零回归。
 - `Runtime::isFrankenPHP()`：`PHP_SAPI === 'frankenphp'` 或 `octane.server === 'frankenphp'`。
 - Swoole 6 起官方移除了 `Swoole\Coroutine\Redis`，连接池会自动回退为「协程内独占借用的 phpredis 连接」；因连接不会被两个协程同时持有，即使未开启 socket hook 也不会串数据，只是阻塞调用会占用 worker。
-- 未安装 `swoole` 扩展时相关分支不会被触发；`RedisClient::getRaw()` 返回原生 `\Redis`。协程模式下该值为 `null`，请改用 `RedisClient::singleton()->getInstance()`，它返回 `RedisConnection`（`set/get/del/eval/ping/close`）。
+- 未安装 `swoole` / `openswoole` 扩展时相关分支不会被触发；`RedisClient::getRaw()` 返回原生 `\Redis`。协程模式下该值为 `null`，请改用 `RedisClient::singleton()->getInstance()`，它返回 `RedisConnection`（`set/get/del/eval/ping/close`）。v2.0.7 起 `PhpRedisConnection::__call()` 会把未显式实现的方法透明转发到底层 phpredis，故旧版直接调用 `hSet` / `zAdd` / `expire` 等原生 `\Redis` 方法的代码在升级后仍可运行（BC 兼容）。
 
 Redis 相关配置项（`config/annotation.php` 的 `redis.master`）：
 
@@ -1397,7 +1400,7 @@ Redis 相关配置项（`config/annotation.php` 的 `redis.master`）：
 依次检查：是否执行了 `annotation:route`；是否启用了 `route:cache`（需重新 `route:cache`）；Octane 是否重启 worker；最后用 `annotation:verify` 确认缓存是否最新。
 
 **Q2：日志出现 `Invalid route action: [App\Http\Controllers\xxx]`？**
-旧版本用裸方法名作为 action，方法名与全局类同名（如 `redis`）时会被 Laravel 误判为 invokable。v2.0.7 起改为显式 `Class@method`（发布状态见 10.1），升级后执行一次 `annotation:route` 即可。
+旧版本用裸方法名作为 action，方法名与全局类同名（如 `redis`）时会被 Laravel 误判为 invokable。v2.0.7beta 起改为显式 `Class@method`，升级后执行一次 `annotation:route` 即可。
 
 **Q3：没有安装 Redis 扩展可以使用吗？**
 可以。路由、注入、验证、菜单注解均不依赖 Redis；只有 `#[SyncLock]`、`#[SyncLockByToken]` 与直接使用 `RedisClient` 时需要 `ext-redis`（已改为 `suggest`）。缺失时会抛出明确异常，而不是类不存在错误。
@@ -1412,7 +1415,7 @@ Redis 相关配置项（`config/annotation.php` 的 `redis.master`）：
 方法级 `#[Group]` 前缀排在类级前缀之前，例如 `method-scope/basic/...`。需要固定顺序时，建议只在一处声明前缀。
 
 **Q7：资源控制器修改后不生效？**
-v2.0.7 起资源路由缓存也会校验 `mtime + md5_file`（发布状态见 10.1）；更早版本请手动执行 `annotation:route`，或升级后清理一次缓存。
+v2.0.7beta 起资源路由缓存也会校验 `mtime + md5_file`；更早版本请手动执行 `annotation:route`，或升级后清理一次缓存。另请确认类级 `#[Group]` 的 prefix 现会拼进资源 URI（见 2.4）。
 
 **Q8：生成缓存目录权限报错？**
 `annotation_path`（默认 `data`）需要对 Web 用户与 CLI 用户都可写；容器部署时注意 UID 一致，否则会出现 CLI 生成、FPM 不可读（或反之）。
@@ -1431,18 +1434,22 @@ v2 要求 PHP ≥ 8.2、Laravel ≥ 12，命名空间统一为 `Crastlin\Laravel
 
 | 版本 | PHP | Laravel | 说明 |
 |---|---|---|---|
-| v2.0.7+（待发布） | ≥ 8.2 | ≥ 12.0 | 路由缓存双校验、`Fallback`/`name` 修复、`annotation:clear`/`verify`、`ext-redis` 可选 |
+| v2.0.7beta（当前） | ≥ 8.2 | ≥ 12.0 | 路由缓存双校验、`Fallback` 全局唯一、资源路由继承类级分组、`annotation:clear`/`verify`、锁泄漏与类型转换修复、OpenSwoole 兼容 |
 | v2.0.6 | ≥ 8.2 | `^v12.77.0` | Octane/FrankenPHP 适配、Context Facade |
 | v1.x | 7.x | 5.8 | 注释式注解，已停止维护 |
 
-> 说明：Packagist 当前最新发布仍为 `v2.0.6beta`，`v2.0.7` 是包含下列修复的下一个发布版本；在正式发布前请以仓库源码的实际行为为准。
+> 说明：当前仓库标签与 Packagist 的 `v2.0.7beta` 源码一致（commit `dc0c13e`）。下列变更均已在 v2.0.7beta 中实现并通过 FPM 与 Octane 双运行时回归测试。
 
-### 10.2 v2.0.6 → v2.0.7 变更
+### 10.2 v2.0.6 → v2.0.7beta 变更
 
-- 修复：`#[Fallback]` 之前未生效；`name:` 参数被忽略；同一秒内修改控制器导致缓存不更新；资源路由缓存永不失效；代理文件非原子写。
-- 增强：`annotation:clear`、`annotation:verify`；路由缓存新增 `hash`；资源路由缓存改为带元数据的映射。
-- 依赖：`laravel/framework` 放宽到 `^12.0`；`ext-redis` 改为 `suggest`。
+- 拦截/锁：校验异常时锁未释放（H2）已修复——验证与回调统一纳入 `try/finally`，异常路径必释放锁。
+- 路由：`#[Fallback]` 之前未生效且多模块冲突，现改为全局唯一并写入 `GlobalFallback/route.php`；`name:` 参数被忽略已修复；资源路由现继承类级 `#[Group]` 的 prefix/domain/middleware；同一秒内修改控制器导致缓存不更新、资源路由缓存永不失效已修复。
+- 命令：`annotation:clear` 现同时清理 Laravel 编译路由缓存；新增 `annotation:verify` 便于 CI 校验缓存新鲜度。
+- 注入：开启 `auto_conversion_type` 时，`gettype()` 归一化后比较，`int` / `float` / `bool` 值不再被错误清零。
+- Redis/运行时：兼容 OpenSwoole；`getInstance()` 透传旧 `\Redis` 方法（BC）；缓存 key 纳入完整凭据；连接、读写超时与协程池健康检查完善。
+- 依赖：`laravel/framework` 放宽到 `^12.0`；`ext-redis` 改为 `suggest`（仅锁、节点缓存与 `RedisClient` 需要）。
 - 兼容：旧缓存（无 `hash`、`resources` 为纯列表）仍可读取，首次 `annotation:route` 后自动升级格式。
+- 已知限制（暂缓，非缺陷）：fallback 无元数据时未知路径的 404 仍会触发一次全量重扫（M12，因全局唯一后行为确定、改动元数据有缓存陈旧风险，暂缓）；`__invoke` 直调路径下 `SyncLock` 不生效（M14，属设计层重构，超出安全补丁范围）。
 
 **升级步骤：**
 

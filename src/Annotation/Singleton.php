@@ -23,12 +23,14 @@ class Singleton implements Releasable
      * store for Swoole coroutine mode.
      * Warning: User-level state object. Do not use Singleton. It is recommended to use Context for storage
      */
-    protected static ?Store $store = null;
+    // 实例字段而非静态：避免任意 new Singleton($store) 进程级锁定 store、
+    // 导致 Swoole 协程模式被强制使用 StaticStore（原 M7）。
+    private ?Store $store = null;
 
     public function __construct(?Store $store = null)
     {
         if ($store !== null)
-            self::$store = $store;
+            $this->store = $store;
     }
 
     protected function store(): Store
@@ -36,7 +38,7 @@ class Singleton implements Releasable
         // Resolve per call so a store chosen during CLI boot never leaks into
         // a later Swoole coroutine request. The stores keep their data in
         // static properties, so creating a light instance is cheap.
-        return self::$store ?? StoreFactory::make();
+        return $this->store ?? StoreFactory::make();
     }
 
     /**

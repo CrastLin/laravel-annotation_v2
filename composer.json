@@ -1,5 +1,5 @@
 {
-    "name": "crastlin/laravel-annotation_v2",
+    "name": "crastlin/laravel-annotation",
     "description": "This annotation package, built upon the 2.x version, adds support for Laravel 12.x + Octane + FrankenPHP, and introduces the use of context facades. It can be utilized for customizing stored data and objects within the request lifecycle, enhancing hot updates for bound data, and monitoring whether injected data is updated during invoke proxy calls",
     "type": "library",
     "license": "MIT",
@@ -12,10 +12,8 @@
     "require": {
         "php": ">=8.2",
         "ext-json": "*",
+        "ext-redis": "*",
         "laravel/framework": "^12.0"
-    },
-    "suggest": {
-        "ext-redis": "Needed by #[SyncLock], #[SyncLockByToken] and the built-in Redis client; omit it when the package is used only for routing, injection or validation."
     },
     "autoload": {
         "psr-4": {
