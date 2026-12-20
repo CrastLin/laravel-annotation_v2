@@ -12,6 +12,7 @@ use Crastlin\LaravelAnnotation\Commands\NodeGenerator;
 use Crastlin\LaravelAnnotation\Commands\NodeStoreGenerator;
 use Crastlin\LaravelAnnotation\Commands\RouteGenerator;
 use Crastlin\LaravelAnnotation\Commands\VerifyCommand;
+use Crastlin\LaravelAnnotation\Commands\VersionCommand;
 use Crastlin\LaravelAnnotation\Annotation\InjectionAnnotation;
 use Crastlin\LaravelAnnotation\Annotation\InterceptorAnnotation;
 use Crastlin\LaravelAnnotation\Middleware\InterceptorMiddleware;
@@ -41,6 +42,7 @@ class AnnotationProvider extends ServiceProvider
                 NodeStoreGenerator::class,
                 ClearCommand::class,
                 VerifyCommand::class,
+                VersionCommand::class,
             ]);
         }
         // boot route/interceptor/node
