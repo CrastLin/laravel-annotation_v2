@@ -18,8 +18,9 @@ trait SysTrait
     {
         $s = ['B', 'Kb', 'MB', 'GB', 'TB', 'PB'];
         $currentBytes = abs($bytes);
-        $e = (int)floor(log($currentBytes) / log(1024));
-        return sprintf(($bytes < 0 ? 'recycle ' : '') . '%.2f%s', ($currentBytes / pow(1024, floor($e))), $s[$e]);
+        $e = $currentBytes < 1 ? 0 : (int)floor(log($currentBytes) / log(1024));
+        $e = max(0, min($e, count($s) - 1));
+        return sprintf(($bytes < 0 ? 'recycle ' : '') . '%.2f%s', ($currentBytes / pow(1024, $e)), $s[$e]);
     }
 
 

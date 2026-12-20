@@ -7,16 +7,18 @@ use Crastlin\LaravelAnnotation\Annotation\AnnotationException;
 use Crastlin\LaravelAnnotation\Annotation\Context;
 use Crastlin\LaravelAnnotation\Annotation\Singleton;
 use Crastlin\LaravelAnnotation\Commands\ConfigGenerator;
+use Crastlin\LaravelAnnotation\Commands\ClearCommand;
 use Crastlin\LaravelAnnotation\Commands\NodeGenerator;
 use Crastlin\LaravelAnnotation\Commands\NodeStoreGenerator;
 use Crastlin\LaravelAnnotation\Commands\RouteGenerator;
+use Crastlin\LaravelAnnotation\Commands\VerifyCommand;
+use Crastlin\LaravelAnnotation\Commands\VersionCommand;
 use Crastlin\LaravelAnnotation\Annotation\InjectionAnnotation;
 use Crastlin\LaravelAnnotation\Annotation\InterceptorAnnotation;
 use Crastlin\LaravelAnnotation\Middleware\InterceptorMiddleware;
 use Crastlin\LaravelAnnotation\Annotation\NodeAnnotation;
 use Crastlin\LaravelAnnotation\Annotation\RouteAnnotation;
 use Crastlin\LaravelAnnotation\Utils\Sync;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -38,6 +40,9 @@ class AnnotationProvider extends ServiceProvider
                 NodeGenerator::class,
                 ConfigGenerator::class,
                 NodeStoreGenerator::class,
+                ClearCommand::class,
+                VerifyCommand::class,
+                VersionCommand::class,
             ]);
         }
         // boot route/interceptor/node
@@ -95,12 +100,20 @@ class AnnotationProvider extends ServiceProvider
         $cache = file_exists($cacheFile) ? require $cacheFile : [];
         $isSingle = !empty($config['route']['is_single_mode']);
         $namespace = $config['route']['namespace'] ?? 'App\Http\Controllers';
-        $requestPath = $this->app->runningInConsole() ? '' : Request::capture()->path();
+        $requestPath = $this->app->runningInConsole() ? '' : $this->app['request']->path();
         $isValidRequestPath = !empty($requestPath) && preg_match('#^(\w+)(/[\w/]+)?$#', $requestPath, $matches);
         $needBuild = empty($cache['modules']) && !$isSingle;
         if (!$needBuild && $isValidRequestPath && !empty($matches[1]))
             $needBuild = !RouteAnnotation::exists($requestPath, $routeBasePath);
         if (!empty($config['route']['auto_create_case']) && $needBuild) {
+            // Octane 常驻 worker 下 boot 只在启动时执行一次，运行期新增/修改注解不会被发现（原 M10）。
+            if (method_exists(\Crastlin\LaravelAnnotation\Utils\Runtime::class, 'server')
+                && \Crastlin\LaravelAnnotation\Utils\Runtime::server() !== '') {
+                \Illuminate\Support\Facades\Log::warning(
+                    '[laravel-annotation] auto_create_case is enabled under Octane; route changes are only '
+                    . 'picked up on worker restart. Disable it in production and run annotation:verify in CI.'
+                );
+            }
             $locker = null;
             $locked = false;
             try {

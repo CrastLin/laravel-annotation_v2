@@ -6,7 +6,7 @@ namespace Crastlin\LaravelAnnotation\Annotation;
 use Exception;
 use Throwable;
 
-class AnnotationException extends Exception implements Throwable
+class AnnotationException extends Exception
 {
     public function __construct(string $message = "", int $code = 0, ?Throwable $previous = null)
     {

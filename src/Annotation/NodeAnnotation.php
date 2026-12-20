@@ -150,8 +150,10 @@ class NodeAnnotation extends Annotation
         }
     }
 
-    static function build(array $analysisResult, string $savePath): void
+    static function build(array $analysisResult, string $savePath, int $tries = 0): void
     {
+        // 用参数传递重试次数，避免静态计数在长驻 worker 中跨多次 build 累积导致过早停止（原 L2）。
+        self::$triesTimes = $tries;
         $hasParentErrors = false;
         $store = new GeneratorStoreTable();
         foreach ($analysisResult as $items) {
@@ -177,9 +179,9 @@ class NodeAnnotation extends Annotation
                 }
             }
         }
-        if ($hasParentErrors && self::$triesTimes <= 3) {
+        if ($hasParentErrors && $tries < 3) {
             echo "=== [INFO] Repeat Regenerating based on the parent node ... ===" . PHP_EOL;
-            self::build($analysisResult, $savePath);
+            self::build($analysisResult, $savePath, $tries + 1);
         }
     }
 

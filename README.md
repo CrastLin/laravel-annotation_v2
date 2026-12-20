@@ -4,9 +4,11 @@
 <a href="https://packagist.org/packages/crastlin/laravel-annotation_v2"><img src="https://img.shields.io/packagist/v/crastlin/laravel-annotation_v2" alt="Latest Version"></a>
 <a href="https://packagist.org/packages/crastlin/laravel-annotation_v2"><img src="https://img.shields.io/packagist/dt/crastlin/laravel-annotation_v2" alt="Downloads"></a>
 <img src="https://img.shields.io/badge/php-%3E%3D8.2-blue" alt="PHP >= 8.2">
-<img src="https://img.shields.io/badge/laravel-11.x%20%7C%2012.x-red" alt="Laravel 11.x | 12.x">
+<img src="https://img.shields.io/badge/laravel-12.0%2B-blue" alt="Laravel >= 12.0">
 <a href="https://packagist.org/packages/crastlin/laravel-annotation_v2"><img src="https://img.shields.io/packagist/l/crastlin/laravel-annotation_v2" alt="License"></a>
 </p>
+
+> English version: [README.en.md](README.en.md)
 
 > 从 PHP 8 开始，PHP 已原生支持 [注解（Attribute）](https://www.php.net/releases/8.0/zh)，这让我们可以构建更高效、更好用的注解工具。`laravel-annotation_v2` 基于原生 Attribute 提供路由、菜单权限、拦截器（并发锁 / 验证器集成）与依赖注入等能力；同时支持 Laravel Octane 常驻 worker 运行模式，并新增上下文 Facade，可在请求生命周期内自定义存储数据与对象、支持 Service 依赖注入绑定的上下文热更新（适用于 invoke 代理调用）。
 
@@ -18,7 +20,7 @@
 
 | 分支 | 适用环境 | 仓库 |
 |---|---|---|
-| **v2（当前文档）** | Laravel 11.x / 12.x，PHP ≥ 8.2，PHP-FPM / Octane | [CrastLin/laravel-annotation_v2](https://github.com/CrastLin/laravel-annotation_v2) |
+| **v2（当前文档）** | Laravel 12.0+，PHP ≥ 8.2，PHP-FPM / Octane | [CrastLin/laravel-annotation_v2](https://github.com/CrastLin/laravel-annotation_v2) |
 | v1 | Laravel 5.8 + PHP 7.x | [CrastLin/laravel-annotation](https://github.com/CrastLin/laravel-annotation) |
 | v1 Demo | Laravel 5.8 + PHP 7.x 使用示例 | [CrastLin/laravel-annotation-demo](https://github.com/CrastLin/laravel-annotation-demo) |
 
@@ -35,6 +37,8 @@
   - [2.3 路由分组](#23-路由分组)
   - [2.4 资源路由](#24-资源路由)
   - [2.5 路由生成](#25-路由生成)
+  - [2.6 路由命名与兜底路由](#26-路由命名与兜底路由)
+  - [2.7 路由注解速查](#27-路由注解速查)
 - [3. 菜单权限](#3-菜单权限)
   - [3.1 配置第一个节点](#31-配置第一个节点)
   - [3.2 配置父节点](#32-配置父节点)
@@ -45,6 +49,7 @@
   - [4.2 SyncLock 参数说明](#42-synclock-参数说明)
   - [4.3 验证器](#43-验证器)
   - [4.4 参数验证](#44-参数验证)
+  - [4.5 验证注解速查](#45-验证注解速查)
 - [5. 依赖注入](#5-依赖注入)
   - [5.1 三种实现方式](#51-三种实现方式)
   - [5.2 控制器类注入](#52-控制器类注入)
@@ -53,8 +58,12 @@
   - [5.5 自定义类注入](#55-自定义类注入)
   - [5.6 接口注入](#56-接口注入)
 - [6. 运行与兼容性](#6-运行与兼容性)
+  - [6.1 运行模式适配矩阵](#61-运行模式适配矩阵)
+  - [6.2 命令速查](#62-命令速查)
 - [7. 代码贡献](#7-代码贡献)
 - [8. 使用必读](#8-使用必读)
+- [9. 常见问题](#9-常见问题)
+- [10. 版本与升级](#10-版本与升级)
 
 ---
 
@@ -65,15 +74,18 @@
 | 依赖 | 版本要求 |
 |---|---|
 | PHP | ≥ 8.2（推荐 ≥ 8.3） |
-| Laravel | ≥ 11.x（推荐 12.x，[Laravel 12.x 中文文档](https://learnku.com/docs/laravel/12.x)） |
+| Laravel | ≥ 12.0（[Laravel 12.x 中文文档](https://learnku.com/docs/laravel/12.x)） |
+| ext-redis | 可选；仅 `#[SyncLock]`、`#[SyncLockByToken]` 与内置 Redis 客户端需要 |
 
 ### 1.2 安装依赖包
 
 ```shell
-composer require crastlin/laravel-annotation_v2:v2.0.5beta
+composer require crastlin/laravel-annotation_v2:v2.0.8beta
 ```
 
-> Tips：也可以直接在 `composer.json` 的 `require` 中声明：`"crastlin/laravel-annotation_v2": "v2.0.5beta"`。
+> Tips：也可以直接在 `composer.json` 的 `require` 中声明：`"crastlin/laravel-annotation_v2": "v2.0.8beta"`。
+
+安装后可执行 `php artisan annotation:version` 确认当前安装的版本号（`--json` 输出结构化信息）。
 
 ### 1.3 注册服务提供者
 
@@ -132,7 +144,7 @@ class IndexController extends \Illuminate\Routing\Controller
 
 ```php
 Route::controller(App\Http\Controllers\Portal\IndexController::class)->group(function () {
-    Route::any('index', 'home')->name('index');
+    Route::any('index', 'App\\Http\\Controllers\\Portal\\IndexController@home')->name('index');
 });
 ```
 
@@ -174,7 +186,7 @@ class IndexController extends \Illuminate\Routing\Controller
 
 ```php
 Route::controller(App\Http\Controllers\Portal\IndexController::class)->group(function () {
-    Route::post('index', 'home')->name('index');
+    Route::post('index', 'App\\Http\\Controllers\\Portal\\IndexController@home')->name('index');
 });
 ```
 
@@ -218,8 +230,8 @@ class IndexController extends \Illuminate\Routing\Controller
 ```php
 Route::prefix('api')
     ->controller(App\Http\Controllers\Portal\IndexController::class)->group(function () {
-        Route::post('index', 'home')->name('api.home');
-        Route::post('article', 'news')->name('api.news');
+        Route::post('index', 'App\\Http\\Controllers\\Portal\\IndexController@home')->name('api.home');
+        Route::post('article', 'App\\Http\\Controllers\\Portal\\IndexController@news')->name('api.news');
     });
 ```
 
@@ -259,8 +271,8 @@ Route::prefix('api')
         0 => 'checker',
     ))
     ->controller(App\Http\Controllers\Portal\IndexController::class)->group(function () {
-        Route::post('index', 'home')->name('api.home');
-        Route::post('article', 'news')->name('api.news');
+        Route::post('index', 'App\\Http\\Controllers\\Portal\\IndexController@home')->name('api.home');
+        Route::post('article', 'App\\Http\\Controllers\\Portal\\IndexController@news')->name('api.news');
     });
 ```
 
@@ -370,6 +382,8 @@ class IndexController extends \Illuminate\Routing\Controller implements Resource
 }
 ```
 
+> 资源路由同样继承类级 `#[Group]` / `#[Prefix]` / `#[Domain]` / `#[Middleware]` 的 `prefix`、`domain`、`middleware` 配置（v2.0.8beta 修复）。与Laravel原生 `RouteRegistrar::resource()` 不同，这里的类级 `prefix` 会**直接拼进资源 URI**（例如 `#[Group("api")]` + `#[ResourceMapping("product")]` 生成 `Route::resource('api/product', ...)`），`domain` / `middleware` 以链式方式附加。
+
 ### 2.5 路由生成
 
 路由自动生成开关可在 `config/annotation.php` 中修改（`route` → `auto_create_case`），默认在开发环境自动生成。也可执行以下命令主动生成路由：
@@ -379,6 +393,85 @@ sudo -u www php artisan annotation:route
 ```
 
 > Tips：建议在生产环境配置 hook，在每次发版完成后自动更新路由。
+
+### 2.6 路由命名与兜底路由
+
+`#[XxxMapping]` 的 `name` 参数用于显式指定路由名；不传时按解析后的路径自动生成（保持模块/前缀一致）：
+
+```php
+#[Controller]
+class UserController
+{
+    #[GetMapping('profile', name: 'user.profile')]
+    function profile()
+    {
+        // route('user.profile')
+    }
+
+    // 兜底路由：生成 Route::fallback(...)，放在所有控制器分组之外
+    #[Fallback(name: 'fallback')]
+    function notFound()
+    {
+        return response()->json(['code' => 404, 'msg' => 'Not Found'], 404);
+    }
+}
+```
+
+> Tips（v2.0.8beta 修复）：`Fallback` 现在是**全局唯一**的——所有模块只注册第一条 `Route::fallback()`，统一写入 `data/routes/GlobalFallback/route.php`；存在多个兜底路由时，重复 `name` 会通过 `error_log` 告警。同一方法上若写了其它路由注解会被忽略；单路由（single）与资源（resource）控制器不参与 fallback 收集。
+
+### 2.7 路由注解速查
+
+> 路由注解需配合类上的 `#[Controller]`；资源路由另加 `#[ResourceMapping]` / `#[ApiResourceMapping]`。方法未标注路由注解时不会生成路由。
+
+**按 HTTP 方法（方法级）**
+
+| 注解 | 生成的调用 | 说明 |
+|---|---|---|
+| `#[GetMapping]` | `Route::get()` | 查询 |
+| `#[PostMapping]` | `Route::post()` | 提交 |
+| `#[PutMapping]` | `Route::put()` | 全量更新 |
+| `#[PatchMapping]` | `Route::patch()` | 局部更新 |
+| `#[DeleteMapping]` | `Route::delete()` | 删除 |
+| `#[OptionsMapping]` | `Route::options()` | 预检 |
+| `#[AnyMapping]` | `Route::any()` | 任意方法 |
+| `#[RequestMapping]` | `Route::match(['GET','POST'], ...)` | 固定 GET + POST，构造参数仅 `path`、`name` |
+| `#[MatchMapping]` | `Route::match([...])` | 第一个参数传 `Method` 数组，其后 `path`、`name` |
+| `#[Route]` | 由 `method` / `methods` 决定 | 通用写法；`method` 默认 `Method::ANY`，`methods` 非空时改用 `match` |
+
+**类级分组与路由属性**
+
+| 注解 | 目标 | 说明 |
+|---|---|---|
+| `#[Controller]` | 类 | 标记为注解控制器，参与扫描 |
+| `#[Group(prefix, middleware, domain)]` | 类 | 前缀 + 中间件 + 域名的分组 |
+| `#[Prefix('admin')]` | 类 | 仅追加路径前缀 |
+| `#[Domain('api.example.com')]` | 类 | 绑定域名 |
+| `#[Middleware('auth')]` | 类 | 追加路由中间件，支持数组 |
+| `#[ResourceMapping]` / `#[ApiResourceMapping]` | 类 | 资源路由（`resource` / `apiResource`） |
+
+**参数约束（独立路由注解，`path` 必填）**
+
+| 注解 | 生成的调用 |
+|---|---|
+| `#[RouteWhere('user/{id}', ['id' => '\d+'])]` | `Route::post('user/{id}')->where(['id' => '\d+'])` |
+| `#[RouteWhereIn('user/{id}', 'id', '1,2,3')]` | `Route::post('user/{id}')->whereIn(['id'], ['1','2','3'])` |
+| `#[RouteWhereAlpha('user/{nick}', keys: 'nick')]` | `Route::post('user/{nick}')->whereAlpha(['nick'])` |
+| `#[RouteWhereAlphaNum]` / `#[RouteWhereNumeric]` / `#[RouteWhereUuid]` | 同理生成 `Route::post(...)`，再追加 `whereAlphaNum` / `whereNumeric` / `whereUuid`；`keys` 默认 `*` 表示全部参数 |
+
+> 这些注解本身即路由定义（默认 `Method::POST`），可直接配合 `method:`、`name:` 使用；通用 `#[Route]` 也可用 `where:` 直接约束。不要与 `#[GetMapping]` 等写在同一个方法上。
+
+**兜底与命名**
+
+| 注解/参数 | 说明 |
+|---|---|
+| `#[Fallback]` / `#[Fallback(name: 'fallback')]` | 全局唯一兜底路由，生成 `Route::fallback()`，写入 `GlobalFallback/route.php` |
+| `name:` 参数 | 显式路由名；未传时按最终路径生成 |
+
+> 约定与限制：
+> - `path` 省略时按 `控制器目录/方法名` 生成；`name` 省略时按最终路径生成（含模块与前缀）。
+> - `#[Fallback]` 全局只取第一条，统一写入 `GlobalFallback/route.php`；重复 `name` 会告警；同一方法上的其它路由注解会被忽略；single/resource 控制器不参与收集。
+> - 方法级 `#[Group]` 的前缀排在类级前缀之前，命名与路径拼接时需留意（见第 6 节）。
+
 
 ---
 
@@ -872,6 +965,37 @@ class IndexController extends BaseController
 
 > Tips：参数验证器与方法验证器一样，可定义多个同时生效（例如 `#[Required]` 与 `#[Numeric]` 叠加）。
 
+### 4.5 验证注解速查
+
+> 全部位于 `Crastlin\LaravelAnnotation\Annotation\Attributes\Validation`，可用于方法或参数，且支持重复叠加。通用构造参数：`field`、`attribute`、`message`、`ruleValue`。
+
+| 分类 | 注解 |
+|---|---|
+| 必填与存在 | `Required`、`RequiredIf`、`RequiredUnless`、`RequiredWith`、`RequiredWithAll`、`RequiredWithout`、`RequiredWithoutAll`、`RequiredArrayKeys`、`Filled`、`Present`、`Nullable` |
+| 类型 | `Integer`、`Numeric`、`Boolean`、`IsArray`、`IsDate`、`Json`、`File`、`Image`、`Enum` |
+| 数值与长度 | `Between`、`Digits`、`DigitsBetween`、`Gt`、`Gte`、`Lt`、`Lte`、`Max`、`Min`、`MultipleOf`、`Size` |
+| 日期时间 | `After`、`AfterOrEqual`、`Before`、`BeforeOrEqual`、`DateEquals`、`DateFormat` |
+| 格式与网络 | `Alpha`、`AlphaDash`、`AlphaNum`、`Email`、`Regex`、`NotRegex`、`StartsWith`、`ActiveUrl`、`Url`、`Uuid`、`Ip`、`Ipv4`、`Ipv6`、`MacAddress`、`Timezone` |
+| 集合与去重 | `In`、`NotIn`、`InArray`、`Distinct` |
+| 数据库 | `Exists`、`Unique`、`CurrentPassword` |
+| 文件 | `Mimes`、`Mimetypes`、`Dimensions` |
+| 条件与互斥 | `Same`、`Different`、`Confirmed`、`Accepted`、`AcceptedIf`、`Declined`、`DeclinedIf`、`Prohibited`、`ProhibitedIf`、`ProhibitedUnless`、`Prohibits`、`Exclude`、`ExcludeIf`、`ExcludeUnless`、`ExcludeWithout` |
+| 中文本地化 | `SimpleChinese`、`SimpleChineseAlpha`、`SimpleChineseAlphaDash`、`SimpleChineseAlphaNum`、`IdCard`、`Mobile`、`MobileInternational` |
+
+```php
+#[PostMapping('user/{id}')]
+function update(
+    #[Required] #[Numeric] int $id,
+    #[RequiredIf(field: 'type', ruleValue: '2')] string $company,
+    #[In(ruleValue: 'a,b,c')] string $channel,
+) {
+    // todo
+}
+```
+
+> `#[Between]` 使用 Laravel `between` 的数值大小语义；限制位数请用 `#[DigitsBetween]`。方法级 `#[Validation]` 用于挂载自定义验证器类，详见 4.3。
+
+
 ---
 
 ## 5. 依赖注入
@@ -1206,9 +1330,76 @@ class UserController extends BaseController
 ## 6. 运行与兼容性
 
 - **PHP-FPM**：按常规方式部署即可，注解生成的缓存文件位于 `annotation_path`（默认 `data`）目录。
-- **Laravel Octane**：支持 RoadRunner / Swoole / FrankenPHP。建议使用 `php artisan octane:start` 启动，`data` 目录需可写，注解缓存与路由缓存会在 worker 启动时加载。
+- **Laravel Octane**：支持 RoadRunner / Swoole / FrankenPHP，通过 `php artisan octane:start --server=<驱动>` 启动（`--server` 可选 `roadrunner` / `swoole` / `frankenphp`，默认取 `config/octane.php` 的 `server`）。`data` 目录需可写，注解缓存与路由缓存会在 worker 启动时加载。三种驱动的启动示例：
+  ```shell
+  php artisan octane:start --server=swoole --host=0.0.0.0 --port=8000 --workers=4 --task-workers=2
+  php artisan octane:start --server=frankenphp --host=0.0.0.0 --port=8000 --workers=4
+  php artisan octane:start --server=roadrunner --host=0.0.0.0 --port=8000
+  ```
+  > Swoole 需安装 `ext-swoole`（或 `openswoole`，v2.0.8beta 起兼容）；FrankenPHP 需 `frankenphp` 可执行文件或通过 Octane 的 `frankenphp` 驱动启动。二者均为长驻 worker，修改注解后须重启 worker 才会重新加载缓存。
 - **配置缓存**：执行 `php artisan config:cache` 后，`#[Env]` 注解在无法从 `env()` 取到值时会自动回退读取对应 `config`（如 `APP_ENV` → `config('app.env')`），因此建议同时保证配置项已在 `config/*.php` 中声明。
 - **强制重建**：修改注解后若未自动生效，可执行 `php artisan annotation:route` 重新生成，必要时清理 `data/routes` 目录。
+- **缓存维护**：`php artisan annotation:clear` 清理 `routes / proxies / inject / nodes` 生成目录（`--dry-run` 仅列出），并在 v2.0.8beta 起同时调用 `route:clear` 清理 Laravel 编译路由缓存，避免「clear + route」后仍 serve 旧路由；`php artisan annotation:verify` 在临时目录重建并与现有缓存比对，过期时返回非 0，适合放进 CI 或发布流水线。
+- **缓存失效判定**：路由缓存以 `mtime + md5_file` 双条件校验，资源路由同样校验对应控制器，避免同一秒内修改导致缓存未更新。
+- **参数验证语义**：`#[Between(ruleValue:'1,2')]` 使用 Laravel `between` 的数值大小语义；若需限制位数请使用 `#[DigitsBetween]`。
+- **注入类型转换**：`config/annotation.php` 的 `inject.auto_conversion_type` 开启时，注入值会在类型不匹配时自动转换；v2.0.8beta 起 `gettype()` 结果先归一化（`integer`→`int`、`double`→`float`、`boolean`→`bool`、`NULL`→`null`）再与属性类型比较，避免 `int` / `float` / `bool` 值被错误清零。
+- **Group 顺序**：方法级 `#[Group]` 前缀排在类级前缀之前（如 `method-scope/basic/...`），与路由名中的顺序可能不同。
+
+### 6.1 运行模式适配矩阵
+
+`Singleton` 存储层与 Redis 客户端均按运行时能力自动选择，无需手工切换：
+
+| 运行模式 | Singleton 存储层 | Redis 客户端 | 复用策略 |
+| --- | --- | --- | --- |
+| PHP-FPM | `StaticStore`（进程内，随请求进程结束） | phpredis | 每请求新建连接，行为与旧版一致 |
+| Octane + RoadRunner | `StaticStore`（worker 进程常驻） | phpredis | 每 worker 复用 1 个连接 |
+| Octane + FrankenPHP | `StaticStore`（worker 线程常驻） | phpredis（线程间不共享实例） | 复用连接前执行 `ping()` 健康检查，断开则重建；连接/读/写均设超时 |
+| Octane + Swoole（默认 `enable_coroutine=false`） | `StaticStore` | phpredis | 每 worker 串行处理，等价于 RoadRunner 模型 |
+| Octane + Swoole（手动开启协程） | `CoroutineStore`（按 coroutine id 隔离） | Swoole < 6 用 `Swoole\Coroutine\Redis`；Swoole ≥ 6 用协程内独占的 phpredis | 独占借出 + 归还池，协程结束时自动归还 |
+
+判定逻辑（`Utils\Runtime`）：
+
+- `Runtime::inSwooleCoroutine()`：检测到 `swoole` 或 `openswoole` 扩展（v2.0.8beta 起兼容 OpenSwoole）且 `Swoole\Coroutine::getCid() > 0`。只有该条件成立才启用协程存储与协程 Redis 客户端，其余场景保持 phpredis，确保 FPM / RoadRunner 零回归。
+- `Runtime::isFrankenPHP()`：`PHP_SAPI === 'frankenphp'` 或 `octane.server === 'frankenphp'`。
+- Swoole 6 起官方移除了 `Swoole\Coroutine\Redis`，连接池会自动回退为「协程内独占借用的 phpredis 连接」；因连接不会被两个协程同时持有，即使未开启 socket hook 也不会串数据，只是阻塞调用会占用 worker。
+- 未安装 `swoole` / `openswoole` 扩展时相关分支不会被触发；`RedisClient::getRaw()` 返回原生 `\Redis`。协程模式下该值为 `null`，请改用 `RedisClient::singleton()->getInstance()`，它返回 `RedisConnection`（`set/get/del/eval/ping/close`）。v2.0.8beta 起 `PhpRedisConnection::__call()` 会把未显式实现的方法透明转发到底层 phpredis，故旧版直接调用 `hSet` / `zAdd` / `expire` 等原生 `\Redis` 方法的代码在升级后仍可运行（BC 兼容）。
+
+**已验证的运行组合**（v2.0.8beta，同一套 43 用例 HTTP 套件 + 锁竞争 + 请求隔离压力，全部 PASS）：
+
+| 运行时 | PHP / 扩展 | 判定结果 | 结果 |
+| --- | --- | --- | --- |
+| PHP-FPM | PHP 8.2 | 非协程、非 FrankenPHP | 43/43 PASS |
+| Octane + RoadRunner | PHP 8.3 CLI | `inSwooleCoroutine=false` | 43/43 PASS |
+| Octane + Swoole | PHP 8.3.38 ZTS + swoole 6.3.2 | 协程内 `cid=1`、`inSwooleCoroutine=true` | 43/43 PASS |
+| Octane + FrankenPHP | FrankenPHP 1.12.6（内嵌 PHP 8.5.9 ZTS） | `PHP_SAPI=frankenphp`、`isFrankenPHP=true` | 43/43 PASS |
+
+> 验证说明：Swoole 在 ZTS 构建下实测可用；请求隔离测试中 Swoole 的 Redis 对象按 worker 进程复用、FrankenPHP 按 worker 线程共享，均符合各自模型且无注入串话 / Context 残留。最高优先级的校验异常锁泄漏修复（H2）在 Swoole 协程 Redis 与 FrankenPHP phpredis 两条分支下均已通过针对性回归。若声明使用 OpenSwoole，请确保协程分支按 `openswoole` 扩展名识别（v2.0.8beta 已兼容）。
+
+Redis 相关配置项（`config/annotation.php` 的 `redis.master`）：
+
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `timeout` | `5` | 连接超时（秒），协程客户端复用该值 |
+| `read_timeout` / `write_timeout` | 与 `timeout` 相同 | phpredis 读写超时，避免僵死 socket 挂起 worker |
+| `persistent` | `false` | 开启后使用 `pconnect`，FrankenPHP 长驻线程下复用连接 |
+| `pool_size` | `32` | 协程 Redis 连接池上限（仅 Swoole 协程模式生效） |
+
+> 协程模式注意：`Singleton` 按 coroutine id 分桶存储，请求结束（协程退出）时自动清理，不要在协程之间传递存储的对象引用；`Singleton::clear()` 只清理当前协程的数据。
+
+### 6.2 命令速查
+
+| 命令 | 作用 | 何时执行 |
+|---|---|---|
+| `php artisan annotation:version [--json]` | 查看当前安装包版本号（及 PHP/Laravel 要求） | 升级后确认版本、排查问题 |
+| `php artisan annotation:config` | 发布 `config/annotation.php` | 首次安装 |
+| `php artisan annotation:route` | 扫描控制器并生成路由缓存 | 修改注解后、发布前 |
+| `php artisan annotation:node` | 生成菜单/权限节点到配置的驱动 | 节点变更后 |
+| `php artisan annotation:node_store` | 创建节点数据表 | 首次使用节点功能 |
+| `php artisan annotation:clear [--dry-run]` | 清理 `routes / proxies / inject / nodes` | 排查缓存问题、切换分支 |
+| `php artisan annotation:verify [--limit=20]` | 临时目录重建并比对现有缓存，过期返回非 0 | CI、发布流水线 |
+
+发布顺序建议：`annotation:route` → `route:cache` → 重启 FPM/Octane worker。`annotation:verify` 放在构建阶段，失败即阻断发布。
+
 
 ---
 
@@ -1220,3 +1411,81 @@ class UserController extends BaseController
 ## 8. 使用必读
 
 > **使用此插件请遵守法律法规，请勿在非法和违法应用中使用；由此产生的一切后果和法律责任均与作者无关！**
+
+---
+
+## 9. 常见问题
+
+**Q1：改了注解，访问路由仍是旧行为？**
+依次检查：是否执行了 `annotation:route`；是否启用了 `route:cache`（需重新 `route:cache`）；Octane 是否重启 worker；最后用 `annotation:verify` 确认缓存是否最新。
+
+**Q2：日志出现 `Invalid route action: [App\Http\Controllers\xxx]`？**
+旧版本用裸方法名作为 action，方法名与全局类同名（如 `redis`）时会被 Laravel 误判为 invokable。v2.0.8beta 起改为显式 `Class@method`，升级后执行一次 `annotation:route` 即可。
+
+**Q3：没有安装 Redis 扩展可以使用吗？**
+可以。路由、注入、验证、菜单注解均不依赖 Redis；只有 `#[SyncLock]`、`#[SyncLockByToken]` 与直接使用 `RedisClient` 时需要 `ext-redis`（已改为 `suggest`）。缺失时会抛出明确异常，而不是类不存在错误。
+
+**Q4：Octane 下 `Singleton` 为什么不能跨请求保留数据？**
+`Singleton` 定位是 worker 级存储而非全局存储。RoadRunner/FPM 每个 worker 复用一份；Swoole 开启协程时按 coroutine id 隔离，协程结束即释放。请求级状态请使用 `Context`。
+
+**Q5：`#[Between(ruleValue: '1,2')]` 为什么不是限制 1~2 位？**
+它沿用 Laravel `between` 的数值大小语义。限制位数请用 `#[DigitsBetween]`，例如 `#[DigitsBetween(ruleValue: '1,2')]`。
+
+**Q6：`#[Group]` 生成的路径顺序和预期不一致？**
+方法级 `#[Group]` 前缀排在类级前缀之前，例如 `method-scope/basic/...`。需要固定顺序时，建议只在一处声明前缀。
+
+**Q7：资源控制器修改后不生效？**
+v2.0.8beta 起资源路由缓存也会校验 `mtime + md5_file`；更早版本请手动执行 `annotation:route`，或升级后清理一次缓存。另请确认类级 `#[Group]` 的 prefix 现会拼进资源 URI（见 2.4）。
+
+**Q8：生成缓存目录权限报错？**
+`annotation_path`（默认 `data`）需要对 Web 用户与 CLI 用户都可写；容器部署时注意 UID 一致，否则会出现 CLI 生成、FPM 不可读（或反之）。
+
+**Q9：生产环境要不要开启 `auto_create_case`？**
+不建议。生产应关闭自动创建，在发布流程中显式执行 `annotation:route` 并配合 `annotation:verify`；自动创建只适合开发环境。
+
+**Q10：从 v1 升级需要注意什么？**
+v2 要求 PHP ≥ 8.2、Laravel ≥ 12，命名空间统一为 `Crastlin\LaravelAnnotation`，注解类由注释式改为原生 Attribute。迁移步骤见下一节。
+
+---
+
+## 10. 版本与升级
+
+### 10.1 版本要求
+
+| 版本 | PHP | Laravel | 说明 |
+|---|---|---|---|
+| v2.0.8beta（当前） | ≥ 8.2 | ≥ 12.0 | 在 v2.0.7beta 基础上修复锁泄漏、资源路由分组、多模块 fallback、注入类型转换，新增 `annotation:version`，兼容 OpenSwoole，并完成四种运行时回归 |
+| v2.0.7beta | ≥ 8.2 | ≥ 12.0 | 路由缓存双校验、`Fallback`/`name`、Octane/FrankenPHP 适配、Context Facade（commit `dc0c13e`，审计基线） |
+| v2.0.6 | ≥ 8.2 | `^v12.77.0` | Octane/FrankenPHP 初版适配、Context Facade |
+| v1.x | 7.x | 5.8 | 注释式注解，已停止维护 |
+
+> 说明：审计基线为 Packagist 的 `v2.0.7beta`（commit `dc0c13e`）。当前优化版在其基础上完成下列修复并发布为 `v2.0.8beta`，已通过 PHP-FPM、Octane + RoadRunner、Octane + Swoole（含 ZTS）、Octane + FrankenPHP 四种运行时的回归测试（见 6.1）。可用 `php artisan annotation:version` 查看已安装版本。
+
+### 10.2 v2.0.7beta → v2.0.8beta 变更
+
+- 拦截/锁：校验异常时锁未释放（H2）已修复——验证与回调统一纳入 `try/finally`，异常路径必释放锁。
+- 路由：`#[Fallback]` 之前未生效且多模块冲突，现改为全局唯一并写入 `GlobalFallback/route.php`；`name:` 参数被忽略已修复；资源路由现继承类级 `#[Group]` 的 prefix/domain/middleware；同一秒内修改控制器导致缓存不更新、资源路由缓存永不失效已修复。
+- 命令：`annotation:clear` 现同时清理 Laravel 编译路由缓存；新增 `annotation:verify` 便于 CI 校验缓存新鲜度；新增 `annotation:version [--json]` 查询当前安装包版本（版本号由 `Version::VERSION` 单一来源维护）。
+- 注入：开启 `auto_conversion_type` 时，`gettype()` 归一化后比较，`int` / `float` / `bool` 值不再被错误清零。
+- Redis/运行时：兼容 OpenSwoole；`getInstance()` 透传旧 `\Redis` 方法（BC）；缓存 key 纳入完整凭据；连接、读写超时与协程池健康检查完善。
+- 依赖：`laravel/framework` 放宽到 `^12.0`；`ext-redis` 改为 `suggest`（仅锁、节点缓存与 `RedisClient` 需要）。
+- 兼容：旧缓存（无 `hash`、`resources` 为纯列表）仍可读取，首次 `annotation:route` 后自动升级格式。
+- 已知限制（暂缓，非缺陷）：fallback 无元数据时未知路径的 404 仍会触发一次全量重扫（M12，因全局唯一后行为确定、改动元数据有缓存陈旧风险，暂缓）；`__invoke` 直调路径下 `SyncLock` 不生效（M14，属设计层重构，超出安全补丁范围）。
+
+**升级步骤：**
+
+```shell
+composer update crastlin/laravel-annotation_v2 -W
+php artisan annotation:clear
+php artisan annotation:route
+php artisan annotation:verify
+php artisan optimize:clear   # 如启用了 route/config 缓存
+```
+
+### 10.3 v1 → v2 迁移要点
+
+1. PHP 升到 8.2+、Laravel 升到 12+，改用原生 Attribute 写法。
+2. 命名空间由旧包改为 `Crastlin\LaravelAnnotation`，注解类名按第 2、4、5 节替换。
+3. 重新发布配置：`php artisan annotation:config`，按需调整 `annotation_path`、`route.namespace`、`node`、`redis`。
+4. 重新生成全部缓存：`annotation:route`、`annotation:node`，并执行一次 `annotation:verify`。
+5. 旧版注释式注解不会自动迁移，需按控制器逐个替换；建议先在分支上跑通路由清单再合并。

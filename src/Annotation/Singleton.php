@@ -3,27 +3,43 @@ declare(strict_types=1);
 
 namespace Crastlin\LaravelAnnotation\Annotation;
 
+use Crastlin\LaravelAnnotation\Utils\Singleton\Releasable;
+use Crastlin\LaravelAnnotation\Utils\Singleton\Store;
+use Crastlin\LaravelAnnotation\Utils\Singleton\StoreFactory;
+
 /**
  * @package Crastlin\Annotation
  * @author crastlin@163.com
  * @date 2026-12-12
  */
-class Singleton
+class Singleton implements Releasable
 {
 
     /**
      * Customize and save the current work thread mode singleton object
-     * used for stateless data isolation in the Octan pattern
-     * The context object is bound to the framework's boot work single
+     * used for stateless data isolation in the Octane pattern.
+     * The backing store is selected at runtime: a process-scoped static store
+     * for FPM / RoadRunner / FrankenPHP / blocking Swoole, or a coroutine-scoped
+     * store for Swoole coroutine mode.
      * Warning: User-level state object. Do not use Singleton. It is recommended to use Context for storage
-     * @param array $attributes
      */
-    public function __construct(
-        protected array $attributes = []
-    )
+    // 实例字段而非静态：避免任意 new Singleton($store) 进程级锁定 store、
+    // 导致 Swoole 协程模式被强制使用 StaticStore（原 M7）。
+    private ?Store $store = null;
+
+    public function __construct(?Store $store = null)
     {
+        if ($store !== null)
+            $this->store = $store;
     }
 
+    protected function store(): Store
+    {
+        // Resolve per call so a store chosen during CLI boot never leaks into
+        // a later Swoole coroutine request. The stores keep their data in
+        // static properties, so creating a light instance is cheap.
+        return $this->store ?? StoreFactory::make();
+    }
 
     /**
      * check data name when is exists
@@ -32,7 +48,7 @@ class Singleton
      */
     function exists(string $name): bool
     {
-        return isset($this->attributes[$name]);
+        return $this->store()->exists($name);
     }
 
     /**
@@ -42,7 +58,7 @@ class Singleton
      */
     function get(string $name): mixed
     {
-        return $this->attributes[$name] ?? null;
+        return $this->store()->get($name);
     }
 
     /**
@@ -53,7 +69,7 @@ class Singleton
      */
     function set(string $name, mixed $value): void
     {
-        $this->attributes[$name] = $value;
+        $this->store()->set($name, $value);
     }
 
     /**
@@ -63,7 +79,7 @@ class Singleton
      */
     function unset(string $name): void
     {
-        unset($this->attributes[$name]);
+        $this->store()->unset($name);
     }
 
     /**
@@ -72,6 +88,15 @@ class Singleton
      */
     function clear(): void
     {
-        $this->attributes = [];
+        $this->store()->clear();
+    }
+
+    /**
+     * release resources borrowed by the current coroutine / request.
+     * @return void
+     */
+    function release(): void
+    {
+        $this->store()->release();
     }
 }
