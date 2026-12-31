@@ -80,10 +80,10 @@
 ### 1.2 Install the package
 
 ```shell
-composer require crastlin/laravel-annotation_v2:v2.0.8beta
+composer require crastlin/laravel-annotation_v2:v2.0.9beta
 ```
 
-> Tip: you can also declare it in `composer.json`'s `require` section: `"crastlin/laravel-annotation_v2": "v2.0.8beta"`.
+> Tip: you can also declare it in `composer.json`'s `require` section: `"crastlin/laravel-annotation_v2": "v2.0.9beta"`.
 
 After installation, run `php artisan annotation:version` to confirm the installed version (`--json` prints structured information).
 
