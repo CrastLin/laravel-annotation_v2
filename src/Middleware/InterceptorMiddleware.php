@@ -25,7 +25,7 @@ class InterceptorMiddleware
     function handle(Request $request, callable $next): Response
     {
         $action = $request->route()->getActionName();
-        $datum = $request->all();
+        $datum = $request->route()->parameters() + $request->all();
         $response = null;
         $interceptorConfig = null;
         $turnBack = Interceptor::handle($action, $datum, function () use (&$next, &$response, $request) {
@@ -44,7 +44,7 @@ class InterceptorMiddleware
         }
 
         return match ($turnBack->code) {
-            ResponseCode::PASSED => $next($request),
+            ResponseCode::PASSED => $response ?? $next($request),
             ResponseCode::IS_LOCKED, ResponseCode::PARAMETER_ERROR => response()->json(isset($turnBack->data['code']) ?
                 [$codeField => $turnBack->data['code'], $msgField => $turnBack->data['msg'] ?? ($turnBack->code == ResponseCode::IS_LOCKED ? 'Request busy, please try again later -2' : 'There is an error in the request parameters, please check -2'), $dataField => new \stdClass()] :
                 [$codeField => $turnBack->code->value, $msgField => $turnBack->message, $dataField => new \stdClass()])->header('Pragma', 'no-cache')

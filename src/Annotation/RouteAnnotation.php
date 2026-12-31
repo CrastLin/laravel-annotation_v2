@@ -138,7 +138,7 @@ class RouteAnnotation extends Annotation
                 $annotation = $classAttribute->newInstance();
                 $map->domain = $annotation->domain ?: $map->domain;
                 $map->prefix = $annotation->prefix ?: $map->prefix;
-                $map->middleware = $annotation->middleware ? (is_array($annotation->middleware) ? $annotation->middleware : [$annotation->middleware]) : $map->middleware;
+                $map->middleware = self::mergeMiddleware($map->middleware ?? [], $annotation->middleware);
                 break;
             case Prefix::class:
                 if (!$map->prefix) {
@@ -153,13 +153,17 @@ class RouteAnnotation extends Annotation
                 }
                 break;
             case Middleware::class:
-                if (!$map->middleware) {
-                    $annotation = $classAttribute->newInstance();
-                    $map->middleware = $annotation->middleware ? (is_array($annotation->middleware) ? $annotation->middleware : [$annotation->middleware]) : $map->middleware;
-                }
+                $annotation = $classAttribute->newInstance();
+                $map->middleware = self::mergeMiddleware($map->middleware ?? [], $annotation->middleware);
                 break;
         }
         return true;
+    }
+
+    protected static function mergeMiddleware(string|array $existing, string|array $incoming): array
+    {
+        $toList = static fn(string|array $m) => array_values(array_filter(is_array($m) ? $m : [$m], static fn($v) => $v !== '' && $v !== null));
+        return array_values(array_unique(array_merge($toList($existing), $toList($incoming))));
     }
 
 

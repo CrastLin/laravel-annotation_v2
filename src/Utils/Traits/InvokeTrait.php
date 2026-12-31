@@ -119,15 +119,20 @@ trait InvokeTrait
             Injection::injectWithObject($this, $this->reflectClass, InjectionEnum::PROPERTY);
         $this->attributeSerialNum = $currentAnnotationSerial;
 
-        $turnBack = Annotation::handleInvokeAnnotation($class, $ref, $this->data, $arguments);
+        $result = null;
+        $this->errText = '';
+        $turnBack = Annotation::handleInvokeAnnotation($class, $ref, $this->data, $arguments, false, false, function () use ($method, &$arguments, &$result) {
+            // Business runs INSIDE InterceptorAnnotation::handle's lock (try/finally releases it after this returns).
+            $this->invokeBefore();
+            $result = call_user_func_array([$this, $method], $arguments);
+            $this->invokeAfter();
+        });
         if ($turnBack->code != ResponseCode::SUCCESS) {
             $this->resCode = $turnBack->code;
-            $this->errText = $turnBack->message;
+            $this->errText = (string)($turnBack->data['msg'] ?? $turnBack->message);
+            $this->result = [];
             return false;
         }
-        $this->invokeBefore();
-        $result = call_user_func([$this, $method], ...$arguments);
-        $this->invokeAfter();
         return $result;
     }
 }

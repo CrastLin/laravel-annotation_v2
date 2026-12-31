@@ -47,7 +47,10 @@ class Validate implements \Illuminate\Contracts\Validation\Validator
 
     protected bool $fails = false;
 
-    protected Validation $validator;
+    protected ?Validation $validator = null;
+    protected array $fallbackMessages = [];
+    protected array $sometimesCallbacks = [];
+    protected array $afterCallbacks = [];
 
 
     /**
@@ -94,11 +97,13 @@ class Validate implements \Illuminate\Contracts\Validation\Validator
     {
         if (!empty($message))
             $this->messages = $recover ? $message : array_merge($this->messages, $message);
+        $this->validator = null;
     }
 
     function setCallbackMessage(string $field, string $message): void
     {
-        $this->validator->setFallbackMessages(["{$field}.callback" => $message]);
+        $this->fallbackMessages["{$field}.callback"] = $message;
+        $this->validator = null;
     }
 
     function append(string $field, $rule, string $attribute, array $message = []): void
@@ -122,6 +127,7 @@ class Validate implements \Illuminate\Contracts\Validation\Validator
     function setData(array $data): static
     {
         $this->data = $data;
+        $this->validator = null;
         return $this;
     }
 
@@ -156,7 +162,18 @@ class Validate implements \Illuminate\Contracts\Validation\Validator
             return call_user_func_array([$this, $action], $parameters);
         }, ':attribute验证失败');
         $this->validator = Validator::make($this->data, $this->rules, $this->messages, $this->attributes);
+        if (!empty($this->fallbackMessages))
+            $this->validator->setFallbackMessages($this->fallbackMessages);
+        foreach ($this->sometimesCallbacks as [$attribute, $rules, $callback])
+            $this->validator->sometimes($attribute, $rules, $callback);
+        foreach ($this->afterCallbacks as $callback)
+            $this->validator->after($callback);
         return $this->validator;
+    }
+
+    protected function instance(): Validation
+    {
+        return $this->validator ?? $this->validate();
     }
 
 
@@ -189,42 +206,53 @@ class Validate implements \Illuminate\Contracts\Validation\Validator
 
     public function getMessageBag()
     {
-        // TODO: Implement getMessageBag() method.
+        return $this->instance()->getMessageBag();
     }
 
     public function validated()
     {
-        return empty($this->errors);
+        return $this->instance()->validated();
     }
 
     public function fails()
     {
-        return $this->fails;
+        return $this->instance()->fails();
     }
 
     public function failed()
     {
-        return $this->fails;
+        return $this->instance()->failed();
     }
 
     public function sometimes($attribute, $rules, callable $callback)
     {
-        // TODO: Implement sometimes() method.
+        $this->sometimesCallbacks[] = [$attribute, $rules, $callback];
+        $this->validator = null;
+        return $this;
     }
 
     public function after($callback)
     {
-        // TODO: Implement after() method.
+        foreach (is_array($callback) ? $callback : [$callback] as $cb)
+            $this->afterCallbacks[] = $cb;
+        $this->validator = null;
+        return $this;
     }
 
     public function errors()
     {
-        return $this;
+        return $this->instance()->errors();
     }
 
     function first()
     {
-        return $this->errors[0] ?? '';
+        return $this->instance()->errors()->first();
+    }
+
+    public function __call(string $method, array $parameters)
+    {
+        $result = $this->instance()->{$method}(...$parameters);
+        return $result === $this->validator ? $this : $result;
     }
 
     protected function checkNumericWithLenRegex(int $min = 0, int $max = 0, bool $isPositive = false): string

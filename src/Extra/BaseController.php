@@ -110,7 +110,7 @@ class BaseController extends Controller
             Injection::injectWithObject($this, $reflectClass);
 
             $parameters = array_values($parameters);
-            $turnBack = Annotation::handleInvokeAnnotation($class, $ref, [], $parameters, true);
+            $turnBack = Annotation::handleInvokeAnnotation($class, $ref, $this->request->all(), $parameters, true, false, null, $this->request->route() ? $this->request->route()->parameters() : []);
             if ($turnBack->code != ResponseCode::SUCCESS)
                 return $turnBack->toArray(['message' => 'msg']);
             return call_user_func_array([$this, $method], $parameters);
