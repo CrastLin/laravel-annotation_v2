@@ -101,7 +101,7 @@ abstract class Annotation implements Annotator
         return is_file($file) ? require $file : null;
     }
 
-    static function handleInvokeAnnotation(string $class, \ReflectionMethod $method, ?array $data, ?array &$arguments = [], bool $onlyRunParameters = false, bool $isOnlyInjectMode = false): TurnBack
+    static function handleInvokeAnnotation(string $class, \ReflectionMethod $method, ?array $data, ?array &$arguments = [], bool $onlyRunParameters = false, bool $isOnlyInjectMode = false, ?callable $businessCallback = null, ?array $namedParameters = null): TurnBack
     {
         $interceptorAnnotation = null;
         $interceptor = new InterceptorAnnotation();
@@ -113,19 +113,81 @@ abstract class Annotation implements Annotator
         $map->action = $methodName;
         if (!$isOnlyInjectMode)
             InterceptorAnnotation::matchInterceptors($method, $interceptorAnnotation, $map);
-        if (!$onlyRunParameters) {
-            $turnBack = $interceptor->handle($action, $data, null, $interceptorAnnotation);
-            if (!in_array($turnBack->code, [ResponseCode::PASSED, ResponseCode::SUCCESS]))
-                return $turnBack;
+
+        // Route parameters take precedence over request input for argument resolution and method validation.
+        $datum = ($namedParameters ?? []) + (is_array($data) ? $data : []);
+        $isRouteMode = $namedParameters !== null;
+        $objPool = [];
+        foreach ($arguments as $key => $val) {
+            if (is_int($key) && is_object($val))
+                $objPool[] = $val;
         }
+        $usedObj = [];
+        $usedRouteKeys = [];
 
         $parameters = $method->getParameters();
+        $paramNames = array_map(static fn($p) => $p->getName(), $parameters);
+        $paramCount = count($parameters);
+        $lastIsVariadic = $paramCount > 0 && $parameters[$paramCount - 1]->isVariadic();
+        // Preserve extra positional / unknown named arguments passed by callers (baseline spread them through).
+        $tail = [];
+        if (!$isRouteMode && !$lastIsVariadic) {
+            foreach ($arguments as $key => $val) {
+                if ((is_int($key) && $key >= $paramCount) || (!is_int($key) && !in_array($key, $paramNames, true)))
+                    $tail[$key] = $val;
+            }
+        }
         $hasParameterValidation = !empty($interceptorAnnotation->parameterValidation);
+        $resolved = [];
         foreach ($parameters as $k => $parameter) {
             $name = $parameter->getName();
-            // Parameter dependency injection
+            $type = $parameter->getType() instanceof \ReflectionNamedType && !$parameter->getType()->isBuiltin() ? $parameter->getType()->getName() : null;
+            if ($parameter->isVariadic()) {
+                // Variadic parameters keep baseline spread semantics: remaining positional / route values fill them.
+                if ($isRouteMode) {
+                    foreach (($namedParameters ?? []) as $rk => $rv) {
+                        if (!isset($usedRouteKeys[$rk])) {
+                            $usedRouteKeys[$rk] = true;
+                            $resolved[] = $rv;
+                        }
+                    }
+                } else {
+                    foreach (array_slice($arguments, $k, null, true) as $val)
+                        $resolved[] = $val;
+                }
+                continue;
+            }
+            // Parameter value: named route/input data -> named/positional caller value -> matching injected object.
+            $argument = $isRouteMode
+                ? ($datum[$name] ?? null)
+                : (array_key_exists($name, $arguments) ? $arguments[$name] : ($arguments[$k] ?? ($datum[$name] ?? null)));
+            if (isset($namedParameters) && array_key_exists($name, $namedParameters))
+                $usedRouteKeys[$name] = true;
+            // Positional fallback for unconsumed route placeholders whose name differs from the parameter (e.g. /{re} -> $id).
+            if ($argument === null && $isRouteMode && $type === null) {
+                foreach (($namedParameters ?? []) as $rk => $rv) {
+                    if (!isset($usedRouteKeys[$rk])) {
+                        $argument = $rv;
+                        $usedRouteKeys[$rk] = true;
+                        break;
+                    }
+                }
+            }
+            if ($type !== null && (!is_object($argument) || !($argument instanceof $type))) {
+                foreach ($objPool as $oi => $obj) {
+                    if (empty($usedObj[$oi]) && $obj instanceof $type) {
+                        $argument = $obj;
+                        $usedObj[$oi] = true;
+                        break;
+                    }
+                }
+                // Never pass a scalar/array to a class-typed parameter: fall back to default value or container.
+                if (!is_object($argument) || !($argument instanceof $type))
+                    $argument = null;
+            }
+
+            // Parameter dependency injection (original inline loop preserved).
             $attributes = $parameter->getAttributes();
-            $argument = $arguments[$k] ?? null;
             try {
                 $hasDefaultValue = $parameter->isDefaultValueAvailable();
                 $defaultValue = $hasDefaultValue ? $parameter->getDefaultValue() : null;
@@ -135,11 +197,10 @@ abstract class Annotation implements Annotator
                         $an = $attribute->getName();
                         if ($an == Autowired::class) {
                             $injectAnnotation = new \stdClass();
+                            $injectAnnotation->annotation = Autowired::class;
                         } elseif ($an == Inject::class) {
                             $injectAnnotation = $attribute->newInstance();
                         } elseif ($an == Attributes\Value::class || $an == Attributes\Env::class || str_starts_with($an, __NAMESPACE__ . '\\Attributes\\Input')) {
-                            // Input/Value/Env attributes only allow TARGET_PROPERTY, so newInstance() on a
-                            // method parameter throws. Build the metadata from reflection arguments instead.
                             $args = $attribute->getArguments();
                             $injectAnnotation = new \stdClass();
                             $injectAnnotation->annotation = $an;
@@ -148,22 +209,54 @@ abstract class Annotation implements Annotator
                         }
                         if (!$injectAnnotation)
                             continue;
-                        $arguments[$k] = $argument = Injection::takeByParameter($parameter, $injectAnnotation, $action);
+                        $argument = Injection::takeByParameter($parameter, $injectAnnotation, $action);
                         break;
                     }
                 }
             } catch (\Throwable $throwable) {
-
+                // Keep declared default value on injection failure.
             }
 
+            if ($argument === null) {
+                if ($hasDefaultValue)
+                    $argument = $defaultValue;
+                elseif ($type !== null)
+                    $argument = app($type);
+            }
+            // Coerce builtin scalar values (e.g. route/input string '3' -> int 3) for strict_types call sites.
+            if ($parameter->getType() instanceof \ReflectionNamedType && $parameter->getType()->isBuiltin() && $argument !== null) {
+                $argument = match ($parameter->getType()->getName()) {
+                    'int' => is_numeric($argument) || is_bool($argument) ? (int)$argument : $argument,
+                    'float' => is_numeric($argument) || is_bool($argument) ? (float)$argument : $argument,
+                    'bool' => is_bool($argument) ? $argument : (filter_var($argument, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? $argument),
+                    'string' => is_scalar($argument) ? (string)$argument : $argument,
+                    default => $argument,
+                };
+            }
+            $resolved[$k] = $argument;
+            $datum[$name] = $argument;
+
             if (!$isOnlyInjectMode) {
-                // Execute the current method parameter annotation validator
+                // Execute the current method parameter annotation validator (preserve outer parameter key for arrays).
                 $validationList = $hasParameterValidation && !empty($interceptorAnnotation->parameterValidation[$name]) ? $interceptorAnnotation->parameterValidation[$name] : [];
                 if (!empty($validationList)) {
-                    if ($errText = $interceptor->runValidation($validationList, is_array($argument) ? $argument : [$name => $argument]))
+                    $validationData = [$name => $argument];
+                    foreach ($validationList as $v) {
+                        if (!empty($v->field) && !str_contains((string)$v->field, '*'))
+                            $validationData[$v->field] = $argument;
+                    }
+                    if ($errText = $interceptor->runValidation($validationList, $validationData))
                         return TurnBack::intoResult(ResponseCode::PARAMETER_ERROR, $errText);
                 }
             }
+        }
+        $arguments = array_merge(array_values($resolved), $tail);
+
+        // Run method-level validation and acquire lock around the business callback (validation of params already done above).
+        if (!$onlyRunParameters) {
+            $turnBack = $interceptor->handle($action, $datum, $businessCallback, $interceptorAnnotation);
+            if (!in_array($turnBack->code, [ResponseCode::PASSED, ResponseCode::SUCCESS]))
+                return $turnBack;
         }
 
         return TurnBack::intoResult(ResponseCode::SUCCESS, 'success');

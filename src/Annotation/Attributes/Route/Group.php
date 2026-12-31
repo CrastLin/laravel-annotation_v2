@@ -5,7 +5,7 @@ namespace Crastlin\LaravelAnnotation\Annotation\Attributes\Route;
 
 use Attribute;
 
-#[Attribute(Attribute::TARGET_METHOD | Attribute::TARGET_CLASS)]
+#[Attribute(Attribute::TARGET_METHOD | Attribute::TARGET_CLASS | Attribute::IS_REPEATABLE)]
 class Group
 {
 

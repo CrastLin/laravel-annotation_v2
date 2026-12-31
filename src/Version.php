@@ -12,7 +12,7 @@ namespace Crastlin\LaravelAnnotation;
  */
 final class Version
 {
-    public const VERSION = 'v2.0.8beta';
+    public const VERSION = 'v2.0.9beta';
 
     public const REQUIRES_PHP = '>=8.2';
 

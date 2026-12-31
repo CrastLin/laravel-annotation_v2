@@ -80,10 +80,10 @@
 ### 1.2 安装依赖包
 
 ```shell
-composer require crastlin/laravel-annotation_v2:v2.0.8beta
+composer require crastlin/laravel-annotation_v2:v2.0.9beta
 ```
 
-> Tips：也可以直接在 `composer.json` 的 `require` 中声明：`"crastlin/laravel-annotation_v2": "v2.0.8beta"`。
+> Tips：也可以直接在 `composer.json` 的 `require` 中声明：`"crastlin/laravel-annotation_v2": "v2.0.9beta"`。
 
 安装后可执行 `php artisan annotation:version` 确认当前安装的版本号（`--json` 输出结构化信息）。
 
